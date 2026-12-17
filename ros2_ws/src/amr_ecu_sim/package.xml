@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypenamespace="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>amr_ecu_sim</name>
+  <version>0.1.0</version>
+  <description>
+    Linux HAL for the ECU firmware core: SocketCAN, a DC wheel-drive model (first order,
+    dead band, saturation, Coulomb friction, encoder quantisation) and a 1 kHz
+    absolute-deadline loop. Optional Gazebo plant through ros_gz_bridge.
+  </description>
+  <maintainer email="muhammeteminayhan@users.noreply.github.com">Muhammet Emin Ayhan</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>amr_can_protocol</depend>
+  <depend>amr_can_io</depend>
+  <depend>amr_ecu_core</depend>
+  <depend>yaml_cpp_vendor</depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,38 @@
+# ECU firmware configuration and the simulated wheel drives behind it.
+# The motor parameters are the "ground truth" of the plant; the system
+# identification step (O1) must not read this file.
+ecu:
+  loop_period_us: 1000          # 1 kHz control loop
+  boot_time_us: 100000
+  cmd_timeout_us: 100000        # 10 missed commands at 100 Hz
+  hb_timeout_us: 250000         # 5 missed heartbeats at 20 Hz
+  fb_period_us: 10000
+  fb_on_command: true
+  status_period_us: 50000
+  hb_period_us: 50000
+  encoder_cpr: 16384            # 14-bit magnetic encoder on the wheel
+  vel_window_samples: 10
+  max_wheel_speed: 20.0         # rad/s (1.5 m/s with a 75 mm wheel)
+  accel_limit: 40.0             # rad/s^2 (3 m/s^2): the host limits harder
+  stop_decel: 30.0              # rad/s^2 (2.25 m/s^2) controlled stop
+  stop_speed_threshold: 0.3
+  stop_hold_us: 30000
+  stop_max_time_us: 1500000
+  estop_stop_category: 1
+  pi: {kp: 0.04, ki: 0.8, kff: 0.04}
+  max_counter_delta: 7
+  e2e_error_increment: 8
+  e2e_error_threshold: 256
+  plaus_duty: 0.6
+  plaus_speed: 0.5
+  plaus_time_us: 300000
+  max_rx_per_step: 16
+
+motor:
+  max_speed_rad_s: 25.0         # no-load wheel speed at duty 1
+  tau_s: 0.08                   # motor + reflected robot inertia
+  coast_tau_s: 1.0              # torque off
+  deadband_duty: 0.04
+  coulomb_decel_rad_s2: 1.5
+  encoder_cpr: 16384
+  gain_scale: [1.0, 0.97]       # left, right: a 3 % mismatch the PI has to absorb
