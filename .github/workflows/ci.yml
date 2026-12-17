@@ -1,0 +1,121 @@
+# Build + unit tests in the official ROS 2 Humble image, plus a separate job that
+# tries to bring up vcan on the bare runner for the SocketCAN tests.
+# No simulator here: Gazebo and Nav2 results are produced locally and committed
+# under results/ together with the command and commit that produced them.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: build + test + lint (ROS 2 Humble)
+    runs-on: ubuntu-22.04
+    container: ros:humble-ros-base
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Let git read the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Guard against a non-ASCII workspace path
+        shell: bash
+        run: scripts/check_ascii_path.sh "$PWD"
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-pip clang-format clang-tidy can-utils
+          python3 -m pip install -r requirements-dev.txt
+          rosdep update --rosdistro humble
+          rosdep install --from-paths ros2_ws/src --ignore-src -y --rosdistro humble
+
+      - name: Build (warnings are errors)
+        shell: bash
+        run: make build BUILD_TYPE=Release
+
+      - name: Unit tests
+        shell: bash
+        run: make test
+
+      - name: Format + ruff
+        shell: bash
+        run: make lint
+
+      - name: clang-tidy
+        shell: bash
+        run: make tidy
+
+      - name: Generated protocol code matches the DBC
+        shell: bash
+        run: |
+          make codegen
+          git diff --exit-code -- ros2_ws/src/amr_can_protocol/generated
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: ros2_ws/build/*/test_results/**/*.xml
+          if-no-files-found: ignore
+
+  vcan:
+    name: SocketCAN on vcan (best effort)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bring up vcan0 / vcan1
+        id: vcan
+        shell: bash
+        run: |
+          set +e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" can-utils
+          if sudo modprobe vcan; then
+            for i in vcan0 vcan1; do sudo ip link add dev $i type vcan && sudo ip link set up $i; done
+            ip -brief link show type vcan
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::vcan kernel module not available on this runner ($(uname -r)); vcan tests skipped"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: can-utils smoke test
+        if: steps.vcan.outputs.ok == 'true'
+        shell: bash
+        run: |
+          timeout 3 candump -n 1 vcan0 > dump.txt &
+          sleep 0.5
+          cansend vcan0 123#DEADBEEF
+          wait
+          cat dump.txt
+          grep -q "123   \[4\]  DE AD BE EF" dump.txt
+
+      - name: Set up ROS 2 Humble
+        if: steps.vcan.outputs.ok == 'true'
+        uses: ros-tooling/setup-ros@v0.7
+        with:
+          required-ros-distributions: humble
+
+      - name: Build + vcan tests (skips become failures)
+        if: steps.vcan.outputs.ok == 'true'
+        shell: bash
+        run: |
+          python3 -m pip install -r requirements-dev.txt
+          rosdep update --rosdistro humble
+          rosdep install --from-paths ros2_ws/src --ignore-src -y --rosdistro humble
+          make build BUILD_TYPE=Release
+          make test-vcan

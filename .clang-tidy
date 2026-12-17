@@ -1,0 +1,21 @@
+---
+# Basic, low-noise rule set. Generated code (amr_can_protocol/generated) is excluded by scripts/lint.sh.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  performance-*,
+  modernize-use-override,
+  modernize-use-nullptr,
+  modernize-use-using,
+  readability-braces-around-statements,
+  readability-implicit-bool-conversion,
+  cppcoreguidelines-pro-type-member-init,
+  cppcoreguidelines-init-variables,
+  misc-unused-parameters,
+  misc-definitions-in-headers
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/ros2_ws/src/amr_[a-z_]+/(include|src)/.*'
+FormatStyle: file
+...

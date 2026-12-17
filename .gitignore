@@ -1,0 +1,21 @@
+# colcon
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+compile_commands.json
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+# large or local-only recordings (results/ keeps small, curated files)
+recordings/
+rosbag2_*/
+*.mcap
+*.db3
+results/raw/
+# editors
+.vscode/
+.idea/
+.cache/

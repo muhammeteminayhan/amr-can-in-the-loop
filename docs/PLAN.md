@@ -1,0 +1,83 @@
+# Plan — amr-can-in-the-loop
+
+Status: proposal, awaiting approval. Host findings are from 2026-12-18.
+
+## 1. Host findings
+
+| Item | State |
+|---|---|
+| OS / kernel | Ubuntu 22.04.5, 6.8.0-149-generic, `PREEMPT_DYNAMIC` (not RT, `/sys/kernel/realtime` absent) |
+| CPU / RAM | i7-13650HX (6P+8E cores, 20 threads), governor `powersave`; 31 GiB RAM |
+| Disk | `/` 77 GB free, `/home` 116 GB free |
+| GPU | NVIDIA RTX 5060 Laptop, driver 595.112 works (`nvidia-smi` OK); hybrid with Intel iGPU |
+| ROS 2 Humble | installed (`desktop`, ros2_control 2.54, ros2_controllers, Nav2 1.1.20 incl. MPPI + Collision Monitor, slam_toolbox, launch_testing) |
+| Missing ROS pkgs | `ros_gz`, `gz_ros2_control`, `twist_mux`, `robot_localization`, `diagnostic_aggregator` |
+| Gazebo | only Gazebo Classic 11 present; **Fortress missing** (`ignition-fortress` available from packages.ros.org) |
+| Tools missing | `can-utils`, `stress-ng`, `rt-tests` (cyclictest), `clang-format`, `clang-tidy`, `pip`, `ruff`, `gh`, `ffmpeg`; Python `cantools`, `python-can` |
+| vcan | kernel module present (`vcan.ko`, also `can-gw.ko`), no interfaces yet |
+| RT limits | `ulimit -r` = 0 -> SCHED_FIFO impossible without a limits.d entry |
+| Shell env | `~/.bashrc` sets `ROS_DOMAIN_ID=13` and sources `~/Desktop/tosso/ros2_ws` overlay |
+| GitHub | no `gh`, no SSH key -> push needs `gh auth login` by you |
+
+Consequences:
+- This project uses `ROS_DOMAIN_ID=42` and `ROS_LOCALHOST_ONLY=1`.
+- The Makefile runs every ROS command in a clean environment (`env -i ... bash --norc`) that sources only `/opt/ros/humble`, so the tosso overlay from `~/.bashrc` can never shadow our packages.
+- Humble `diff_drive_controller` 2.54 confirmed: `use_stamped_vel = true` by default (header in `/opt/ros/humble/include`).
+- Stock Humble `ros2_control_node` only switches to SCHED_FIFO when `/sys/kernel/realtime` exists, so on this kernel it never does (see decision D6).
+
+## 2. Repository layout
+
+```
+amr-can-in-the-loop/
+  CLAUDE.md  Makefile  README.md  .clang-format  .clang-tidy  ruff.toml
+  .github/workflows/ci.yml
+  scripts/   setup_host.sh  setup_host_sudo.sh  vcan_up.sh  check_ascii_path.sh  env.sh
+  docs/      PLAN.md PROGRESS.md protocol.md FMEA.md interview-notes.md  (view_frames output, figures)
+  results/   (committed tables + histograms + metadata: command, commit SHA, config, seed)
+  ros2_ws/src/
+    amr_description  amr_gazebo  amr_can_protocol  amr_can_io  amr_ecu_core
+    amr_ecu_sim  amr_can_hw  amr_fault_injector  amr_safety  amr_bringup
+    amr_navigation  amr_bench
+```
+
+## 3. Packages (changes vs. the brief are marked NEW / CHANGED)
+
+| Package | Lang | Content |
+|---|---|---|
+| `amr_description` | xacro | URDF, 2D LiDAR, IMU, TF `base_footprint -> base_link -> {laser, imu, wheels}`; xacro arg `hw:=gz\|can\|mock`. Gazebo-free. |
+| **NEW** `amr_gazebo` | SDF/xacro/YAML | All Fortress-specific files: worlds (corridor + rooms from boxes), gz `<plugin>` xacro (gz_ros2_control, sensors, JointController velocity mode, JointStatePublisher), `ros_gz_bridge` configs. Jazzy port = replace this package only. |
+| `amr_can_protocol` | DBC + C + C++ | `amr.dbc` (single source of truth), `cantools generate_c_source` output **committed** (build does not need cantools; CI fails if regeneration differs), portable E2E helpers (CRC8 + 4-bit rolling counter), `docs/protocol.md`. No ROS deps. |
+| **NEW** `amr_can_io` | C++17 | `CanBus` interface + `SocketCanBus` (non-blocking, raw `AF_CAN`) + `LoopbackBus` (in-memory, deterministic). Used by hw interface, ECU sim, fault injector, e-stop sender. Unit tests never need vcan; vcan tests are separately labelled. |
+| `amr_ecu_core` | C++17 | ROS/OS-free firmware core: state machine BOOT→READY→ENABLED, latched FAULT/ESTOP, E2E check, command timeout, heartbeat, anti-windup PI, e-stop latch, HAL interface (`Clock`, `CanPort`, `MotorDriver`, `Encoder`). No heap in the loop. Plain CMake + ament when present (ESP-IDF ready). |
+| `amr_ecu_sim` | C++17 | Linux HAL: SocketCAN + motor model (1st order, dead band, saturation, Coulomb+viscous friction, encoder quantisation; YAML params). Plant backends: `standalone` (wheels in the air) and `gz` (drives Gazebo wheel joints and reads joint positions as encoder via ros_gz_bridge; the core never sees ROS). |
+| `amr_can_hw` | C++17 | `hardware_interface::SystemInterface` plugin. Non-blocking SocketCAN, no allocation / blocking in `read()`/`write()`, heartbeat timeout → `ERROR`, extra state interfaces (ECU state, fault code, rx/tx error counters) + diagnostics. Pure logic (codec, encoder unwrap, timeout) unit-tested with `LoopbackBus`. |
+| `amr_fault_injector` | **CHANGED: C++** | vcan0↔vcan1 bridge with scenario YAML: drop, delay, corrupt CRC, duplicate, reorder, stuck counter, ECU crash, bus cut, high-priority flood. Seeded RNG. C++ (not Python) so the bridge itself adds microseconds, not milliseconds, to the latency we measure. |
+| `amr_safety` | C++ | Lifecycle safety supervisor (final cmd_vel gate + watchdog), twist_mux config (teleop > nav), e-stop node with **its own CAN socket** (independent of the ros2_control path; explicit reset service), diagnostics aggregator config. |
+| `amr_bringup` | launch + C++ | Launch files for `gz` and `can` modes, controller YAMLs. **NEW**: `amr_control_node`, a controller_manager host with absolute-deadline loop (`clock_nanosleep`), optional SCHED_FIFO / CPU affinity / `mlockall`, and loop-period histogram. Reason: stock Humble node uses relative `sleep_for` and never enables FIFO on a non-RT kernel. M4 measures both. |
+| `amr_navigation` | YAML/launch | slam_toolbox mapping, AMCL, robot_localization (wheel odom + IMU), Nav2 MPPI, Collision Monitor (slowdown + stop polygons), speed filter mask. |
+| `amr_bench` | Python | nav2_simple_commander scenario runner, measurement + report scripts (pytest-tested), results metadata (command, commit, config, seed). |
+
+## 4. Key design decisions (details + alternatives go to docs/interview-notes.md)
+
+- **D1 Velocity messages:** Humble uses plain `geometry_msgs/Twist` everywhere (teleop_twist_keyboard, twist_mux 4.3, Nav2 1.1, Collision Monitor 1.1). So `diff_drive_controller.use_stamped_vel: false`; the controller listens on `~/cmd_vel_unstamped` (verified in source before use). Jazzy notes cover the TwistStamped switch.
+- **D2 Command chain:** `teleop | nav2(velocity_smoother)` → `twist_mux` → `collision_monitor` → `safety_supervisor` (e-stop gate + stale-command watchdog) → `diff_drive_controller` → `amr_can_hw` → CAN → ECU. Collision Monitor sits after the mux so teleop cannot bypass the protective field (ISO 3691-4 idea).
+- **D3 E-stop diversity:** e-stop frame sent by a separate node with its own socket and lowest CAN ID; ECU latches ESTOP, needs RESET frame + ENABLE. On a real robot this is a hardwired STO circuit; the README says so.
+- **D4 Time base:** ECU sim runs on the wall clock (like hardware), Gazebo on sim time. Requires RTF ≈ 1; RTF and `use_sim_time` consistency are measured in M6.
+- **D5 Protocol sketch** (final in M2 `docs/protocol.md`): CAN 2.0A, 500 kbit/s; IDs in priority order: ESTOP (0x010) < ECU_FAULT (0x020) < MODE_REQ/RESET (0x050) < WHEEL_CMD (0x100) < WHEEL_FB/encoder (0x180) < ECU_STATUS (0x200) < HB_HOST (0x700) < HB_ECU (0x701). Every safety-relevant frame: 4-bit rolling counter + CRC8 (SAE J1850 polynomial 0x1D, data-ID seeded like AUTOSAR E2E P01). Encoder ticks are uint16 and unwrapped with modular difference.
+- **D6 Real time:** our own control node (above); measurements pin to P-cores and record governor (`powersave`), kernel, and limits in the results metadata.
+- **D7 CI:** job 1 in `ros:humble-ros-base` container: build, gtest, pytest, clang-format, clang-tidy, ruff, ASCII path check, DBC codegen drift check. Job 2 on the bare `ubuntu-22.04` runner: `linux-modules-extra-$(uname -r)` + `modprobe vcan`, then vcan-labelled tests; if modprobe fails they are skipped and the README says so. No Gazebo / Nav2 in CI.
+
+## 5. Milestones (acceptance as in the brief)
+
+- **M0 Environment:** scripts, rosdep, Makefile (`build test sim bench lint clean`), CLAUDE.md, PROGRESS.md, CI skeleton, ASCII path check. Accept: `make build test` clean, CI green.
+- **M1 Robot + gz mode:** URDF/xacro, Fortress world, gz_ros2_control + diff_drive + JSB, teleop. Accept: teleop drives the robot, `view_frames` in docs/, `ros2 control` interface checks.
+- **M2 Protocol + ECU:** DBC, generated C, ECU core, Linux HAL + motor model. Accept: gtests (state machine, CRC, counter, timeout, PI), candump log decoded by cantools in pytest.
+- **M3 Hardware interface:** wheels-in-the-air chain diff_drive → CAN → ECU → encoder → odom. Accept: launch_testing e2e, cmd↔odom consistency measured, lifecycle transitions tested.
+- **M4 Timing:** latency p50/p99/max, loop jitter at 100/250/500 Hz × FIFO on/off × stress-ng on/off, bus load %, cyclictest baseline; tables + histograms with command and SHA.
+- **M5 Safety + fault injection:** FMEA.md with test IDs, one automated test per row, stop time, stopping distance at 0.5 / 1.0 m/s, false trips per hour.
+- **M6 Navigation with CAN in the loop:** locked test goals, 3 conditions (gz / can / can+5 % loss), metrics, RTF, main question; plan B as in the brief.
+- **M7 Packaging:** README with 3 headline numbers, mermaid, tables, headless GIF, limitations, Jazzy notes, Turkish summary, final CI.
+
+## 6. Overnight scope (proposed)
+
+Work through M0 → M1 → M2 → M3 without stopping, one conventional commit per logical step, PROGRESS.md + interview-notes.md updated at every milestone. Stop before M4: its long stress-ng / SCHED_FIFO runs need your notice and a re-login for the rtprio limit.

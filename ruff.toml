@@ -1,0 +1,10 @@
+line-length = 100
+target-version = "py310"
+extend-exclude = ["ros2_ws/build", "ros2_ws/install", "ros2_ws/log"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]
+ignore = []
+
+[format]
+quote-style = "double"

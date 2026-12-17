@@ -1,0 +1,6 @@
+# Python tools not available (or too old) in Ubuntu 22.04 apt.
+# cantools is pinned because its generated C code is committed and checked for drift in CI.
+# 45.4.0 is the newest release that still supports Python 3.10 (ROS 2 Humble on jammy).
+cantools==45.4.0
+python-can==4.6.1
+ruff==0.17.8
