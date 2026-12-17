@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypenamespace="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>amr_can_protocol</name>
+  <version>0.1.0</version>
+  <description>
+    CAN protocol of the AMR drive: DBC (single source of truth), cantools-generated C
+    encoder/decoder, E2E protection (CRC-8 + rolling counter) and typed C++ messages.
+    No ROS or OS dependency in the library.
+  </description>
+  <maintainer email="muhammeteminayhan@users.noreply.github.com">Muhammet Emin Ayhan</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <!-- cantools (pinned) comes from requirements-dev.txt: no rosdep key for it. -->
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

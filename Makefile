@@ -1,7 +1,7 @@
 # Every ROS command runs through scripts/ws_exec.sh: a clean shell that sources
 # only /opt/ros/humble (+ this workspace), with ROS_DOMAIN_ID=42.
 SHELL := /bin/bash
-.SHELLFLAGS := -eu -o pipefail -c
+.SHELLFLAGS := -e -o pipefail -c
 REPO := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 WS   := $(REPO)/ros2_ws
 X    := $(REPO)/scripts/ws_exec.sh
