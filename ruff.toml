@@ -8,3 +8,6 @@ ignore = []
 
 [format]
 quote-style = "double"
+
+[lint.isort]
+known-first-party = ["amr_bench", "amr_bringup", "amr_safety", "amr_navigation"]
