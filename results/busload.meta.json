@@ -1,0 +1,25 @@
+{
+  "command": "python3 -m amr_bench.busload --dbc ros2_ws/src/amr_can_protocol/dbc/amr.dbc --out results/busload.md --repo .",
+  "configs": {
+    "ros2_ws/src/amr_can_protocol/dbc/amr.dbc": "ec8fc617d7abab0f824fd1ec7bb1c1cbfed8da5449301d50bc7bfe2241433220"
+  },
+  "extra": {},
+  "git": {
+    "commit": "7054810c477a1a65176685328b3e06536e36599b",
+    "dirty": false
+  },
+  "host": {
+    "cpu_count": 20,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "governor": "powersave",
+    "hostname_hash": "4f27885b8d8a",
+    "kernel": "6.8.0-149-generic",
+    "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+    "python": "3.10.12",
+    "realtime_kernel": false,
+    "ros_distro": "humble",
+    "ros_domain_id": "42"
+  },
+  "seed": null,
+  "timestamp_utc": "2026-12-17T23:51:04+00:00"
+}
