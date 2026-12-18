@@ -1,0 +1,12 @@
+<library path="amr_controllers">
+  <class name="amr_controllers/EcuStatusBroadcaster"
+         type="amr::controllers::EcuStatusBroadcaster"
+         base_class_type="controller_interface::ControllerInterface">
+    <description>Publishes the CAN motor ECU health (gpio state interfaces) on /diagnostics.</description>
+  </class>
+  <class name="amr_controllers/LoopProbe"
+         type="amr::controllers::LoopProbe"
+         base_class_type="controller_interface::ControllerInterface">
+    <description>Claims no interfaces; timestamps every update() to measure loop period and jitter.</description>
+  </class>
+</library>
