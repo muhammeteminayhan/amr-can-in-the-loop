@@ -1,0 +1,196 @@
+<?xml version="1.0"?>
+<!-- Hospital ward (original layout): a 2.2 m corridor from x=-2 to x=14 with two
+     rooms to the south (doors at x=3.5-4.5 and x=8-9), a side corridor to the north
+     (x=10-12.2), a cart, a bed and a cabinet that narrows the corridor at x=7.
+     Generated layout, 1 ms physics step, real-time factor 1. -->
+<sdf version="1.9">
+  <world name="ward">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="c">
+          <geometry><plane><normal>0 0 1</normal><size>60 60</size></plane></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v">
+          <geometry><plane><normal>0 0 1</normal><size>60 60</size></plane></geometry>
+          <material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_corridor_s_a">
+      <static>true</static>
+      <pose>0.750 -1.150 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>5.600 0.100 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>5.600 0.100 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_corridor_s_b">
+      <static>true</static>
+      <pose>6.250 -1.150 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>3.600 0.100 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>3.600 0.100 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_corridor_s_c">
+      <static>true</static>
+      <pose>11.500 -1.150 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>5.100 0.100 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>5.100 0.100 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_corridor_n_a">
+      <static>true</static>
+      <pose>4.000 1.150 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>12.100 0.100 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>12.100 0.100 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_corridor_n_b">
+      <static>true</static>
+      <pose>13.100 1.150 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>1.900 0.100 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1.900 0.100 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_corridor_w">
+      <static>true</static>
+      <pose>-2.000 0.000 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.100 2.400 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.100 2.400 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_corridor_e">
+      <static>true</static>
+      <pose>14.000 0.000 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.100 2.400 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.100 2.400 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_side_w">
+      <static>true</static>
+      <pose>10.000 5.075 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.100 7.950 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.100 7.950 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_side_e">
+      <static>true</static>
+      <pose>12.200 5.075 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.100 7.950 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.100 7.950 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_side_n">
+      <static>true</static>
+      <pose>11.100 9.000 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>2.300 0.100 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>2.300 0.100 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_room_a_w">
+      <static>true</static>
+      <pose>1.500 -3.075 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.100 3.950 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.100 3.950 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_room_ab">
+      <static>true</static>
+      <pose>6.000 -3.075 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.100 3.950 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.100 3.950 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_room_b_e">
+      <static>true</static>
+      <pose>11.000 -3.075 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.100 3.950 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.100 3.950 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_rooms_s">
+      <static>true</static>
+      <pose>6.250 -5.000 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>9.600 0.100 1.000</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>9.600 0.100 1.000</size></box></geometry>
+          <material><ambient>0.85 0.87 0.9 1</ambient><diffuse>0.85 0.87 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="cart_room_a">
+      <static>true</static>
+      <pose>3.000 -3.800 0.450 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.600 0.400 0.900</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.600 0.400 0.900</size></box></geometry>
+          <material><ambient>0.3 0.5 0.7 1</ambient><diffuse>0.3 0.5 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="bed_room_b">
+      <static>true</static>
+      <pose>9.200 -3.600 0.300 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.900 2.000 0.600</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.900 2.000 0.600</size></box></geometry>
+          <material><ambient>0.9 0.9 0.8 1</ambient><diffuse>0.9 0.9 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="cabinet_corridor">
+      <static>true</static>
+      <pose>7.000 0.850 0.600 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.500 0.400 1.200</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.500 0.400 1.200</size></box></geometry>
+          <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.6 0.6 0.6 1</diffuse></material></visual>
+      </link>
+    </model>
+  </world>
+</sdf>

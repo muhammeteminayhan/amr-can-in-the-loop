@@ -8,8 +8,10 @@ X    := $(REPO)/scripts/ws_exec.sh
 JOBS ?= $(shell nproc)
 BUILD_TYPE ?= RelWithDebInfo
 PKGS ?=
-PKG_SEL := $(if $(PKGS),--packages-up-to $(PKGS),)
-TEST_SEL := $(if $(PKGS),--packages-select $(PKGS),)
+SKIP_PKGS ?=
+SKIP_SEL := $(if $(SKIP_PKGS),--packages-skip $(SKIP_PKGS),)
+PKG_SEL := $(if $(PKGS),--packages-up-to $(PKGS),) $(SKIP_SEL)
+TEST_SEL := $(if $(PKGS),--packages-select $(PKGS),) $(SKIP_SEL)
 
 CPP_DIRS := $(WS)/src
 PY_DIRS  := $(WS)/src scripts
@@ -55,7 +57,7 @@ deps-check:
 	$(X) rosdep check --from-paths $(WS)/src --ignore-src --rosdistro humble
 
 sim:
-	$(X) ros2 launch amr_bringup sim_gz.launch.py $(ARGS)
+	$(X) ros2 launch amr_gazebo sim_gz.launch.py $(ARGS)
 
 sim-can:
 	$(X) ros2 launch amr_bringup sim_can.launch.py $(ARGS)

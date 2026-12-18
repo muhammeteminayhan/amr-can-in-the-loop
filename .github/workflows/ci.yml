@@ -38,15 +38,15 @@ jobs:
           apt-get install -y --no-install-recommends python3-pip clang-format clang-tidy can-utils
           python3 -m pip install -r requirements-dev.txt
           rosdep update --rosdistro humble
-          rosdep install --from-paths ros2_ws/src --ignore-src -y --rosdistro humble
+          rosdep install --from-paths $(ls -d ros2_ws/src/*/ | grep -v amr_gazebo) --ignore-src -y --rosdistro humble
 
       - name: Build (warnings are errors)
         shell: bash
-        run: make build BUILD_TYPE=Release
+        run: make build BUILD_TYPE=Release SKIP_PKGS=amr_gazebo
 
       - name: Unit tests
         shell: bash
-        run: make test
+        run: make test SKIP_PKGS=amr_gazebo
 
       - name: Format + ruff
         shell: bash
@@ -116,6 +116,6 @@ jobs:
         run: |
           python3 -m pip install -r requirements-dev.txt
           rosdep update --rosdistro humble
-          rosdep install --from-paths ros2_ws/src --ignore-src -y --rosdistro humble
-          make build BUILD_TYPE=Release
-          make test-vcan
+          rosdep install --from-paths $(ls -d ros2_ws/src/*/ | grep -v amr_gazebo) --ignore-src -y --rosdistro humble
+          make build BUILD_TYPE=Release SKIP_PKGS=amr_gazebo
+          make test-vcan SKIP_PKGS=amr_gazebo
