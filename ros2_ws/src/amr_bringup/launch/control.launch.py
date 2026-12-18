@@ -12,6 +12,7 @@ loop_probe_csv (spawns the loop_probe controller and writes its samples there).
 """
 
 import os
+import tempfile
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction, RegisterEventHandler
@@ -57,11 +58,17 @@ def _setup(context):
         parameters=[{"robot_description": robot_description}],
         output="screen",
     )
-    cm_overrides = {
-        "update_rate": int(arg("update_rate")),
-        "thread_priority": int(arg("thread_priority")),
-        "lock_memory": arg("lock_memory").lower() == "true",
-    }
+    # The overrides must be node-specific: rclcpp applies "/**" entries (what launch
+    # writes for a dict) before node-specific ones, so controllers.yaml's
+    # controller_manager.update_rate would beat a dict override whatever the order.
+    fd, cm_overrides = tempfile.mkstemp(prefix="amr_cm_overrides_", suffix=".yaml")
+    with os.fdopen(fd, "w") as f:
+        f.write(
+            "controller_manager:\n  ros__parameters:\n"
+            f"    update_rate: {int(arg('update_rate'))}\n"
+            f"    thread_priority: {int(arg('thread_priority'))}\n"
+            f"    lock_memory: {'true' if arg('lock_memory').lower() == 'true' else 'false'}\n"
+        )
     cpu = arg("cpu")
     cm_params = [{"robot_description": robot_description}, arg("controllers")]
     if hw == "can":

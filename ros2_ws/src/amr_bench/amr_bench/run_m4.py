@@ -299,8 +299,11 @@ def run_cell(cell: Cell, args: argparse.Namespace, cm: ControllerManager, raw: P
         result.update(status="failed", reason="SCHED_FIFO requested but not granted")
     if not cell.fifo and rt:
         result.update(status="failed", reason="RT threads found although FIFO was off")
-    run = loop_jitter.read_probe_csv(probe_csv)
+    run = loop_jitter.read_probe_csv(probe_csv, cell.rate)
     result["loop"] = loop_jitter.analyze(run, args.warmup)
+    p50 = result["loop"]["period_us"]["p50"]
+    if abs(p50 - 1e6 / cell.rate) > 0.1e6 / cell.rate:
+        result.update(status="failed", reason=f"loop ran at {1e6 / p50:.0f} Hz, not {cell.rate}")
     if capture and (d / "candump.log").exists():
         frames = can_log.read_log(d / "candump.log")
         result["bus"] = bus_timing.analyze(frames, args.bitrate)
@@ -401,7 +404,7 @@ def figure(cells: list[Cell], results: dict[str, dict], path: Path, footer: str)
             r = results[c.name]
             if c.rate != rate or "loop" not in r or r["status"] != "ok":
                 continue
-            run = loop_jitter.read_probe_csv(Path(r["raw_dir"]) / "loop_probe.csv")
+            run = loop_jitter.read_probe_csv(Path(r["raw_dir"]) / "loop_probe.csv", c.rate)
             series.append(
                 plots.Series(
                     label=f"FIFO {'on' if c.fifo else 'off'}, stress {'on' if c.stress else 'off'}",

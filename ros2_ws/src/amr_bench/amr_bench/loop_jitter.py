@@ -37,12 +37,14 @@ class ProbeRun:
     mono_ns: list[int]
 
 
-def read_probe_csv(path: Path) -> ProbeRun:
+def read_probe_csv(path: Path, rate_hz: float | None = None) -> ProbeRun:
+    """rate_hz replaces the header's rate when given (the header holds the controller's
+    own update_rate parameter, 0 = every controller-manager cycle)."""
     lines = path.read_text(encoding="ascii").splitlines()
     if not lines or not lines[0].startswith("# loop_probe"):
         raise ValueError(f"{path}: not a loop_probe CSV")
     meta = dict(item.split("=", 1) for item in lines[0].split() if "=" in item)
-    rate = float(meta["update_rate_hz"])
+    rate = float(rate_hz) if rate_hz else float(meta["update_rate_hz"])
     if rate <= 0.0:
         raise ValueError(f"{path}: update_rate_hz={rate}")
     if lines[1].strip() != "mono_ns,cm_time_ns,period_ns":
