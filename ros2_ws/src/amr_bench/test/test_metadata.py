@@ -32,7 +32,7 @@ def test_collect_records_commit_config_hash_and_seed(tmp_path: Path) -> None:
     assert len(meta["git"]["commit"]) == 40
     assert meta["git"]["dirty"] is False
     assert meta["seed"] == 7
-    assert meta["configs"][str(cfg)] == metadata.file_sha256(cfg)
+    assert meta["configs"]["scenario.yaml"] == metadata.file_sha256(cfg)  # repo-relative
     assert meta["host"]["kernel"]
 
 

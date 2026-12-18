@@ -74,6 +74,15 @@ def host_info() -> dict[str, Any]:
     }
 
 
+def repo_relative(path: str | Path, repo: Path) -> str:
+    """The path relative to the repository when it is inside it (no home directory in the
+    published metadata), else as given."""
+    try:
+        return str(Path(path).resolve().relative_to(Path(repo).resolve()))
+    except ValueError:
+        return str(path)
+
+
 def collect(
     repo: Path,
     command: str | Iterable[str],
@@ -89,7 +98,7 @@ def collect(
         "command": command,
         "git": git_info(repo),
         "host": host_info(),
-        "configs": {str(p): file_sha256(Path(p)) for p in configs},
+        "configs": {repo_relative(p, repo): file_sha256(Path(p)) for p in configs},
         "seed": seed,
         "extra": extra or {},
     }

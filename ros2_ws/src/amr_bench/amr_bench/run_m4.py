@@ -423,7 +423,8 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
             " cell for that reason); p99 and max show the scheduling hiccups.",
             "",
             "| Cell | Command latency p50 / p99 / max (µs), steps"
-            " | ECU response p50 / p99 / max (µs) | WHEEL_CMD period p99 / max (µs) | Bus load mean / max (%) | E2E failures"
+            " | ECU response p50 / p99 / max (µs) | WHEEL_CMD period p99 / max (µs)"
+            " | Bus load mean / max (%) | E2E failures"
             " | Sequence gaps | ECU sim overruns / max late (µs), whole run |",
             "|---|---|---|---|---|---|---|---|",
         ]
@@ -660,7 +661,8 @@ def reanalyze(args: argparse.Namespace, argv: list[str] | None) -> int:
     cells = [cell_from_name(n) for n in extra["cells"]]
     results = {c.name: analyze_cell(c, extra["cells"][c.name], args) for c in cells}
     extra["cells"] = results
-    extra["reanalysis_of"] = {
+    # A reanalysis of a reanalysis still names the run that measured.
+    extra["reanalysis_of"] = extra.get("reanalysis_of") or {
         k: old.get(k) for k in ("command", "git", "timestamp_utc", "host", "seed")
     }
     meta = metadata.collect(
@@ -670,7 +672,9 @@ def reanalyze(args: argparse.Namespace, argv: list[str] | None) -> int:
         seed=old.get("seed"),
         extra=extra,
     )
-    meta["configs"] = old.get("configs", {})
+    meta["configs"] = {
+        metadata.repo_relative(k, args.repo): v for k, v in old.get("configs", {}).items()
+    }
     meta["host"] = old.get("host", meta["host"])
     return write_outputs(cells, results, meta, args)
 
