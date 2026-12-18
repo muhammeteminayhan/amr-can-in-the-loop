@@ -32,6 +32,7 @@ struct EcuStats {
   uint32_t rx_budget_exhausted{0};  // steps that hit max_rx_per_step
   uint32_t tx_failures{0};
   uint32_t cmd_accepted{0};
+  uint32_t estop_out_of_sequence{0};  // honoured although the E2E sequence check failed
   uint32_t transitions{0};
 };
 

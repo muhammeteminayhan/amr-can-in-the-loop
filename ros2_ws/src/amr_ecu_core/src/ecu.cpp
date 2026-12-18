@@ -126,12 +126,21 @@ void Ecu::handle(const can::Frame& f, uint64_t now) {
       hb_seen_ = true;
     }
   } else if (f.id == can::MsgInfo<can::EstopCmd>::kId) {
+    // Fail-safe acceptance: an e-stop request with a valid CRC is honoured even when its
+    // counter is out of sequence or repeated (sender restarted, frames lost): a false
+    // stop is safe, a missed one is not. A release needs the full E2E check.
     can::EstopCmd m;
-    if (e2e(rx_estop_, f) && can::decode(f, m)) {
+    const bool in_sequence = e2e(rx_estop_, f);
+    const bool crc_ok = f.dlc == can::MsgInfo<can::EstopCmd>::kDlc &&
+                        can::e2e_crc(f.id, f.data.data(), f.dlc) == f.data[0];
+    if (crc_ok && can::decode(f, m)) {
       if (m.active) {
         estop_request_ = true;
         estop_source_ = static_cast<uint8_t>(m.source);
-      } else if (m.reset_request) {
+        if (!in_sequence) {
+          ++stats_.estop_out_of_sequence;
+        }
+      } else if (m.reset_request && in_sequence) {
         estop_release_request_ = true;
       }
     }

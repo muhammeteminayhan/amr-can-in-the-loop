@@ -8,6 +8,7 @@ using amr::can::ModeRequest;
 using amr::ecu::Config;
 using amr::ecu::EstopStop;
 using amr::ecu::test::Rig;
+namespace can = amr::can;
 
 TEST(StateMachine, BootsIntoReadyAfterBootTime) {
   Rig rig;
@@ -110,6 +111,43 @@ TEST(StateMachine, EstopLatchesAndNeedsReleaseWithReset) {
   rig.send_mode(ModeRequest::kEnable);
   rig.run_ms(1);
   EXPECT_EQ(rig.ecu.state(), EcuState::kEnabled);
+}
+
+TEST(StateMachine, EstopIsHonouredOutOfSequenceButReleaseIsNot) {
+  Rig rig;
+  rig.enable();
+  rig.cmd = {5.0f, 5.0f};
+  rig.send_estop(false, false);  // gives the ECU's E2E receiver a reference counter
+  rig.run_ms(200);
+  // A restarted e-stop sender: counter jumps (delta 8..15 = wrong sequence).
+  for (int i = 0; i < 9; ++i) {
+    rig.estop_c.next();
+  }
+  rig.send_estop(true, false);
+  rig.run_ms(1);
+  EXPECT_EQ(rig.ecu.state(), EcuState::kEstop) << "valid CRC, odd counter: still a stop";
+  EXPECT_EQ(rig.ecu.stats().estop_out_of_sequence, 1u);
+  rig.run_until([&] { return !rig.ecu.torque_enabled(); }, 2000);
+
+  // A corrupted e-stop frame (bad CRC) is not trusted, even with active set.
+  can::Frame bad =
+      can::encode(can::EstopCmd{true, false, can::EstopSource::kTest}, rig.estop_c.next());
+  bad.data[0] ^= 0xFF;
+  const auto crc_errors = rig.ecu.stats().rx_crc_errors;
+  rig.send(bad);
+  rig.run_ms(1);
+  EXPECT_EQ(rig.ecu.stats().rx_crc_errors, crc_errors + 1);
+
+  // Release out of sequence: ignored.
+  for (int i = 0; i < 9; ++i) {
+    rig.estop_c.next();
+  }
+  rig.send_estop(false, true);
+  rig.run_ms(1);
+  EXPECT_EQ(rig.ecu.state(), EcuState::kEstop) << "release needs an in-sequence frame";
+  rig.send_estop(false, true);  // next counter: in sequence again
+  rig.run_ms(1);
+  EXPECT_EQ(rig.ecu.state(), EcuState::kReady);
 }
 
 TEST(StateMachine, EstopCategory0CutsTorqueImmediately) {
