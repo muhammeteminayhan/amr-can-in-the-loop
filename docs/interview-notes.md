@@ -206,6 +206,27 @@ PREEMPT_RT değil, governor powersave; hücre başına 60 s; mikro saniye)
   ve derin uyku durumları (yük altında çekirdek uyanık ve yüksek frekansta kalıyor); test
   etmek root gerektiriyor, bu yüzden hipotez olarak bırakıldı.
 
+**cyclictest taban ölçümü** (results/m4_cyclictest.md; aynı CPU'lar 4 ve 6, 1 ms aralık,
+60 s; mutlak uyanma gecikmesi)
+- FIFO 80: p50 4–7 µs, p99 11–15 µs, max 117–252 µs.
+- SCHED_OTHER: p50 52–57 µs (yükten bağımsız), p99 boşta 283–329 µs / stress altında
+  56–58 µs, max 3.4 ms / 2.2 ms.
+- SCHED_OTHER'ın medyanı neden hep ~55 µs? Çekirdek normal thread'lerin uykusuna varsayılan
+  50 µs "timer slack" ekliyor (güç tasarrufu için uyanmaları gruplamak); RT thread'lere
+  uygulamıyor. Bu makinede `/proc/self/timerslack_ns` = 50000. Yani FIFO kapalıyken
+  controller manager her döngüde bu kadar geç uyanmaya baştan razı.
+- Boşta neden daha kötü? CPU 4'ün uyku durumlarından çıkış süreleri C2 127 µs, C3 1,048 µs;
+  boştaki kuyruklar tam bu bölgelerde. stress altında çekirdek hiç uyumuyor. M4'teki
+  "stress açıkken daha düşük jitter" gözleminin büyük olasılıkla açıklaması bu; kontrollü
+  test (C-state kısıtlama) root gerektirdiği için hâlâ "tutarlı" diyorum, "kanıtlandı" değil.
+- Döngüyle karşılaştırma: çıplak bir FIFO thread'i p99 ≤ 15 µs'de uyanırken controller
+  manager döngüsünün gecikmesi p99 18–255 µs (ve bu bir alt sınır). Döngünün kuyruğunun
+  büyük kısmı zamanlayıcıdan değil döngünün kendisinden (uyku çağrısı, executor, iş) geliyor.
+- Hata: çalıştırıcı ilk gerçek koşuda tüm hücreleri "failed" saydı. `--quiet` ve histogram
+  birlikteyken cyclictest thread özet satırını basmıyor; öncelik kontrolüm o satırı
+  okuyordu. Testteki sahte cyclictest de o satırı basıyordu, yani yanlış varsayımı test de
+  taşıyordu. Ders: sahte (stand-in) programı gerçek çıktıdan üret, varsayımdan değil.
+
 **Sorular**
 1. *PREEMPT_RT olmayan çekirdekte SCHED_FIFO ne kazandırır?* — Normal görevlerin önüne geçer,
    ama kesme işleyicileri ve çekirdek içi kritik bölgeler yine gecikme yaratır; uç değerler
@@ -226,3 +247,7 @@ PREEMPT_RT değil, governor powersave; hücre başına 60 s; mikro saniye)
    ve aynı ham dosyalar yeni kodla işlendi. Metadata ölçen koşunun komutunu, commit'ini ve
    zamanını ayrıca tutuyor. Ham dosyalar büyük olduğu için repoda değil (ölçüm makinesinde
    duruyor); ölçüm komutu metadata'da, yani ölçüm tekrarlanabilir.
+6. *cyclictest neden ayrıca ölçüldü?* — Döngü gecikmesinin ne kadarının işletim sisteminden,
+   ne kadarının döngünün kendisinden geldiğini ayırmak için. Aynı CPU, öncelik ve yük
+   altında yalnızca uyanma gecikmesini ölçüyor. PREEMPT_RT'ye geçmeye değer mi sorusunun
+   cevabı da buradan çıkıyor: işletim sistemi payı p99'da zaten ~15 µs, darboğaz döngü.

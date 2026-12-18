@@ -10,7 +10,7 @@ Resume here in a new session. Newest entry first.
 | M1 Robot + gz mode | done: `amr_gazebo` (Fortress ward world, gz_ros2_control, LiDAR, IMU), headless launch test, docs/m1_sim.md (TF tree, `ros2 control` lists) |
 | M2 Protocol + ECU | done except the recorded candump fixture (can-utils + vcan now available) |
 | M3 Hardware interface | done: lifecycle tests on simulated time + vcan e2e launch test (cmd ↔ odom) passing |
-| M4 Timing | done except the cyclictest baseline: results/m4_loop_mock.md and results/m4_can.md (3 rates × FIFO × stress, 60 s cells, histograms, metadata) |
+| M4 Timing | done: results/m4_loop_mock.md, results/m4_can.md (3 rates × FIFO × stress, 60 s cells), results/m4_cyclictest.md (OS baseline), figures + metadata |
 | M5 Safety + fault injection | done on simulated time: docs/FMEA.md, `amr_fmea_tests` (F0–F10, E1–E6), results/fmea_sim.md; vcan false-trip run pending |
 | M6 Navigation, CAN in the loop | not started |
 | M7 Packaging | not started |
@@ -20,7 +20,7 @@ Resume here in a new session. Newest entry first.
 - SCHED_FIFO is only available in a shell where the user ran
   `sudo prlimit --pid $$ --rtprio=90:90` (Terminal tab 0 on 2026-12-18) or after a new
   login session (limits.d entry exists). Claude's own shell has `ulimit -r` 0: FIFO runs
-  (cyclictest, M5 false-trip run with an RT ECU) must be started from such a shell.
+  (M5 false-trip run with an RT ECU; any cyclictest rerun) must be started from such a shell.
 - Long measurements need an idle machine: agree a time with the user first.
 
 ## What works now
@@ -35,18 +35,30 @@ Resume here in a new session. Newest entry first.
 
 ## Next steps
 
-1. M4: cyclictest baseline: runner ready (`make bench-cyclictest ARGS='--out
-   results/m4_cyclictest'`, 4 cells × 60 s, ~5 min); must run from a shell with the rtprio
-   limit (cyclictest needs SCHED_FIFO rights even for its SCHED_OTHER cells).
-2. M2: record a candump fixture from the ECU sim on vcan (`amr_can_protocol/test/fixtures`).
-3. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run. M4
+1. M2: record a candump fixture from the ECU sim on vcan (`amr_can_protocol/test/fixtures`).
+2. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run. M4
    showed a non-RT ECU sim can stall 104 ms under stress-ng and trip the 100 ms link
    timeout: run with the ECU sim at FIFO, and report the SCHED_OTHER case separately.
-4. M6: twist_mux + Collision Monitor + safety_supervisor chain, Nav2 in the ward world,
+3. M6: twist_mux + Collision Monitor + safety_supervisor chain, Nav2 in the ward world,
    gz / can / can + 5 % loss.
-5. M7: README.
+4. M7: README.
 
 ## Log
+
+### 2026-12-18 — session 1, early afternoon (user present)
+- cyclictest baseline (`amr_bench.cyclictest`, run by the user from the rtprio shell at
+  e52d806): SCHED_OTHER / FIFO 80 × stress on CPUs 4 and 6, 60 s each. The runner first
+  failed every cell: with `--quiet` and a histogram cyclictest 2.2 prints no per-thread
+  summary, which the policy check read (the stand-in in the test had printed one). Fixed;
+  the policy now comes from /proc while it runs, else from cyclictest's JSON (command line
+  + exit code; it aborts when a thread cannot get its priority). Tables recomputed.
+- Findings: SCHED_OTHER's median wake-up latency is 52–57 µs whatever the load: the
+  kernel's default 50 µs timer slack (`/proc/self/timerslack_ns` = 50000; RT threads get
+  none). Idle-state exit latencies on CPU 4 are C2 127 µs and C3 1,048 µs, where the
+  stress-off tails sit; under stress the core never idles. Consistent with the M4
+  "stress-on is tighter" observation; not a controlled test (needs root).
+- Percentile rank fixed to exact arithmetic (99.9 / 100 * 2000 overshot in floating point);
+  the M4 tables are unchanged by it.
 
 ### 2026-12-18 — session 1, midday (user present)
 - M4 matrices run by the user from the rtprio shell (`make bench-m4`, 2 × 12 cells × 60 s,
