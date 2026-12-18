@@ -1,0 +1,130 @@
+"""NavigateToPose client for the M6 tools (map builder, scenario runner).
+
+Waypoint files are YAML: ``goals: [{name, x, y, yaw}, ...]`` in the map frame (m, rad).
+"""
+
+from __future__ import annotations
+
+import math
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+
+@dataclass(frozen=True)
+class Goal:
+    name: str
+    x: float
+    y: float
+    yaw: float
+
+
+def load_goals(path: Path) -> list[Goal]:
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    goals = [
+        Goal(str(g["name"]), float(g["x"]), float(g["y"]), float(g["yaw"])) for g in doc["goals"]
+    ]
+    if len({g.name for g in goals}) != len(goals):
+        raise ValueError(f"{path}: goal names are not unique")
+    return goals
+
+
+@dataclass
+class NavOutcome:
+    status: str  # succeeded / aborted / canceled / rejected / timeout
+    sim_s: float
+    wall_s: float
+    recoveries: int
+    feedback: list[tuple[float, float, float]] = field(default_factory=list)  # t, x, y (map)
+
+
+class NavClient:
+    """Sends one NavigateToPose goal at a time and waits for it on the node's executor."""
+
+    def __init__(self, node: Any) -> None:
+        from nav2_msgs.action import NavigateToPose
+        from rclpy.action import ActionClient
+
+        self._node = node
+        self._type = NavigateToPose
+        self._client = ActionClient(node, NavigateToPose, "navigate_to_pose")
+
+    def wait_ready(self, timeout_s: float) -> str | None:
+        """Waits for sim time, the action server and an active bt_navigator (it rejects
+        goals until the lifecycle manager activates it, seconds after the server
+        appears). Returns None when ready, else what was missing."""
+        import rclpy
+        from lifecycle_msgs.srv import GetState
+
+        deadline = time.monotonic() + timeout_s
+        while self._sim_now() <= 0.0:
+            if time.monotonic() > deadline:
+                return "no /clock"
+            rclpy.spin_once(self._node, timeout_sec=0.1)
+        if not self._client.wait_for_server(timeout_sec=max(0.0, deadline - time.monotonic())):
+            return "no navigate_to_pose action server"
+        state = self._node.create_client(GetState, "/bt_navigator/get_state")
+        try:
+            label = "unknown"
+            while time.monotonic() < deadline:
+                if state.wait_for_service(timeout_sec=1.0):
+                    fut = state.call_async(GetState.Request())
+                    rclpy.spin_until_future_complete(self._node, fut, timeout_sec=2.0)
+                    if fut.done() and fut.result() is not None:
+                        label = fut.result().current_state.label
+                        if label == "active":
+                            return None
+                time.sleep(0.5)
+            return f"bt_navigator not active (state {label})"
+        finally:
+            self._node.destroy_client(state)
+
+    def go(self, goal: Goal, timeout_s: float) -> NavOutcome:
+        import rclpy
+        from action_msgs.msg import GoalStatus
+
+        msg = self._type.Goal()
+        msg.pose.header.frame_id = "map"
+        msg.pose.header.stamp = self._node.get_clock().now().to_msg()
+        msg.pose.pose.position.x = goal.x
+        msg.pose.pose.position.y = goal.y
+        msg.pose.pose.orientation.z = math.sin(goal.yaw / 2.0)
+        msg.pose.pose.orientation.w = math.cos(goal.yaw / 2.0)
+
+        recoveries = 0
+        track: list[tuple[float, float, float]] = []
+
+        def on_feedback(fb: Any) -> None:
+            nonlocal recoveries
+            f = fb.feedback
+            recoveries = max(recoveries, int(f.number_of_recoveries))
+            p = f.current_pose.pose.position
+            track.append((self._sim_now(), p.x, p.y))
+
+        sim0, wall0 = self._sim_now(), time.monotonic()
+        send = self._client.send_goal_async(msg, feedback_callback=on_feedback)
+        rclpy.spin_until_future_complete(self._node, send, timeout_sec=30.0)
+        handle = send.result()
+        if handle is None or not handle.accepted:
+            return NavOutcome("rejected", 0.0, time.monotonic() - wall0, 0)
+        result = handle.get_result_async()
+        rclpy.spin_until_future_complete(self._node, result, timeout_sec=timeout_s)
+        if not result.done():
+            cancel = handle.cancel_goal_async()
+            rclpy.spin_until_future_complete(self._node, cancel, timeout_sec=10.0)
+            status = "timeout"
+        else:
+            status = {
+                GoalStatus.STATUS_SUCCEEDED: "succeeded",
+                GoalStatus.STATUS_ABORTED: "aborted",
+                GoalStatus.STATUS_CANCELED: "canceled",
+            }.get(result.result().status, f"status {result.result().status}")
+        return NavOutcome(
+            status, self._sim_now() - sim0, time.monotonic() - wall0, recoveries, track
+        )
+
+    def _sim_now(self) -> float:
+        return self._node.get_clock().now().nanoseconds * 1e-9

@@ -1,0 +1,17 @@
+# Exploration waypoints for building the ward map (amr_bench.nav_map), map frame = world
+# frame (m, rad). Not test goals: those are in nav_goals_test.yaml.
+goals:
+  - {name: corridor_w,     x:  2.5, y:  0.0, yaw:  0.0}
+  - {name: door_a,         x:  4.0, y: -2.0, yaw: -1.57}
+  - {name: room_a_w,       x:  2.5, y: -3.0, yaw:  3.14}
+  - {name: room_a_se,      x:  5.0, y: -4.2, yaw:  0.0}
+  - {name: corridor_a,     x:  4.0, y:  0.0, yaw:  0.0}
+  - {name: door_b,         x:  8.5, y: -2.0, yaw: -1.57}
+  - {name: room_b_w,       x:  7.0, y: -4.0, yaw:  3.14}
+  - {name: room_b_e,       x: 10.3, y: -2.0, yaw:  0.0}
+  - {name: corridor_b,     x:  8.5, y:  0.0, yaw:  1.57}
+  - {name: side_mid,       x: 11.1, y:  4.0, yaw:  1.57}
+  - {name: side_end,       x: 11.1, y:  8.0, yaw:  1.57}
+  - {name: corridor_e,     x: 13.2, y:  0.0, yaw:  0.0}
+  - {name: corridor_w_end, x: -1.2, y:  0.0, yaw:  3.14}
+  - {name: start,          x:  0.0, y:  0.0, yaw:  0.0}

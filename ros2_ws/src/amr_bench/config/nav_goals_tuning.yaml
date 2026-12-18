@@ -1,0 +1,8 @@
+# M6 tuning goals: the only goals used while tuning Nav2 / MPPI / Collision Monitor.
+# Deliberately different from nav_goals_test.yaml (which stays locked).
+goals:
+  - {name: corridor_mid,   x:  3.0, y:  0.3, yaw:  0.0}
+  - {name: door_a_inside,  x:  4.0, y: -2.4, yaw: -1.57}
+  - {name: corridor_cab,   x:  9.3, y:  0.0, yaw:  0.0}
+  - {name: side_entry,     x: 11.1, y:  3.0, yaw:  1.57}
+  - {name: corridor_west,  x:  1.0, y:  0.0, yaw:  3.14}

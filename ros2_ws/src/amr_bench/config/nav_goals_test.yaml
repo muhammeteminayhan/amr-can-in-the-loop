@@ -1,0 +1,13 @@
+# M6 test goals: LOCKED. Chosen before any tuning run and never used for tuning (that is
+# nav_goals_tuning.yaml). nav_goals_test.lock holds this file's SHA-256; the scenario
+# runner refuses a test-goal file that does not match it.
+# One run = the robot starts at the origin (Gazebo spawn pose = map origin) and drives
+# the legs in this order. Map frame = world frame (m, rad). Clearances below are the
+# footprint (0.60 x 0.44 m) at the goal pose to the nearest SDF box (amr_bench.world_geom).
+goals:
+  - {name: room_a,          x:  4.8, y: -3.5, yaw: -1.57}  # through door A, past the cart; 0.93 m
+  - {name: room_b,          x:  7.3, y: -3.6, yaw:  1.57}  # out of A, in through door B, west of the bed; 1.03 m
+  - {name: room_b_corner,   x: 10.3, y: -4.3, yaw:  0.0}   # around the bed's foot into the SE corner; 0.35 m
+  - {name: side_corridor,   x: 11.1, y:  8.3, yaw:  1.57}  # out of B, up the side corridor; 0.35 m
+  - {name: corridor_east,   x: 13.2, y: -0.4, yaw:  0.0}   # back down, east end of the corridor; 0.45 m
+  - {name: home,            x:  0.0, y:  0.0, yaw:  3.14}  # the length of the corridor, past the cabinet; 0.88 m
