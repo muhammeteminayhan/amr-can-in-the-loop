@@ -1,0 +1,28 @@
+{
+  "command": "python3 -m amr_bench.gtest_report --run ros2_ws/build/amr_fmea_tests/test_faults --run ros2_ws/build/amr_fmea_tests/test_estop --title FMEA tests on simulated time --out results/fmea_sim.md --repo .",
+  "configs": {
+    "ros2_ws/build/amr_fmea_tests/test_estop": "4ad05c935d42d97390f7a6d4441ab18f667d95069014cdfc2066f06ea0530141",
+    "ros2_ws/build/amr_fmea_tests/test_faults": "010ad146e421ef575e17908fd2efb76e2a15b4c896d0c90d3646d8843278eb5f"
+  },
+  "extra": {
+    "failed": []
+  },
+  "git": {
+    "commit": "8304508f879e0f9dacb746841058de9f5f35d78a",
+    "dirty": false
+  },
+  "host": {
+    "cpu_count": 20,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "governor": "powersave",
+    "hostname_hash": "4f27885b8d8a",
+    "kernel": "6.8.0-149-generic",
+    "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+    "python": "3.10.12",
+    "realtime_kernel": false,
+    "ros_distro": "humble",
+    "ros_domain_id": "42"
+  },
+  "seed": null,
+  "timestamp_utc": "2026-12-18T00:41:56+00:00"
+}
