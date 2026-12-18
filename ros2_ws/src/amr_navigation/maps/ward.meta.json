@@ -1,0 +1,127 @@
+{
+  "command": "python3 -m amr_bench.nav_map --out ros2_ws/src/amr_navigation/maps/ward --repo .",
+  "configs": {
+    "ros2_ws/src/amr_bench/config/nav_explore.yaml": "965b0b56c8c3c81378a0e5908f9adf5710020c35b2b58f1400c277296d34804b"
+  },
+  "extra": {
+    "legs": [
+      {
+        "goal": "corridor_w",
+        "recoveries": 0,
+        "sim_s": 6.4,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.23974082981709066
+      },
+      {
+        "goal": "door_a",
+        "recoveries": 0,
+        "sim_s": 8.8,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.23602557173044084
+      },
+      {
+        "goal": "room_a_w",
+        "recoveries": 0,
+        "sim_s": 5.8,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.21913603987884084
+      },
+      {
+        "goal": "room_a_se",
+        "recoveries": 0,
+        "sim_s": 9.3,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.2426344897437197
+      },
+      {
+        "goal": "corridor_a",
+        "recoveries": 0,
+        "sim_s": 12.8,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.12131905496903148
+      },
+      {
+        "goal": "door_b",
+        "recoveries": 0,
+        "sim_s": 14.6,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.23508347450254855
+      },
+      {
+        "goal": "room_b_w",
+        "recoveries": 0,
+        "sim_s": 7.6,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.15596711222284212
+      },
+      {
+        "goal": "room_b_e",
+        "recoveries": 0,
+        "sim_s": 11.5,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.2543532336491511
+      },
+      {
+        "goal": "corridor_b",
+        "recoveries": 0,
+        "sim_s": 14.9,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.23287726220237195
+      },
+      {
+        "goal": "side_mid",
+        "recoveries": 0,
+        "sim_s": 13.8,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.24044549191653972
+      },
+      {
+        "goal": "side_end",
+        "recoveries": 0,
+        "sim_s": 9.5,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.24436345225602688
+      },
+      {
+        "goal": "corridor_e",
+        "recoveries": 0,
+        "sim_s": 21.7,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.24477500819689796
+      },
+      {
+        "goal": "corridor_w_end",
+        "recoveries": 0,
+        "sim_s": 32.4,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.24857417930052453
+      },
+      {
+        "goal": "start",
+        "recoveries": 0,
+        "sim_s": 4.9,
+        "status": "succeeded",
+        "truth_dist_to_goal_m": 0.2258321015181998
+      }
+    ],
+    "waypoints_sha256": "965b0b56c8c3c81378a0e5908f9adf5710020c35b2b58f1400c277296d34804b"
+  },
+  "git": {
+    "commit": "26644d9a7fa1604ad4fd06595d2a2e5e500fa1ea",
+    "dirty": true
+  },
+  "host": {
+    "cpu_count": 20,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "governor": "powersave",
+    "hostname_hash": "4f27885b8d8a",
+    "kernel": "6.8.0-149-generic",
+    "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+    "python": "3.10.12",
+    "realtime_kernel": false,
+    "ros_distro": "humble",
+    "ros_domain_id": "42"
+  },
+  "seed": null,
+  "timestamp_utc": "2026-12-18T13:23:30+00:00"
+}

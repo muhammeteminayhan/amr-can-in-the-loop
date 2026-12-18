@@ -1,0 +1,59 @@
+# Command chain after Nav2 (PLAN D2):
+#   Nav2 velocity_smoother (/nav_vel) | teleop (/teleop_vel)
+#     -> twist_mux (/cmd_vel_mux) -> collision_monitor (/cmd_vel_cm)
+#     -> safety_supervisor (amr_safety) -> /diff_drive_controller/cmd_vel_unstamped
+# The Collision Monitor sits after the mux, so teleop cannot bypass the protective
+# fields (an ISO 3691-4 idea; not a certified safety function: a real robot needs a
+# safety-rated scanner and STO).
+
+twist_mux:
+  ros__parameters:
+    use_sim_time: true
+    topics:
+      navigation:
+        topic: /nav_vel
+        timeout: 0.5
+        priority: 10
+      teleop:
+        topic: /teleop_vel
+        timeout: 0.5
+        priority: 100
+
+collision_monitor:
+  ros__parameters:
+    use_sim_time: true
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    cmd_vel_in_topic: /cmd_vel_mux
+    cmd_vel_out_topic: /cmd_vel_cm
+    transform_tolerance: 0.5
+    source_timeout: 1.0
+    base_shift_correction: true
+    stop_pub_timeout: 2.0
+    # Footprint: x -0.30..0.30, y -0.22..0.22. Points are x1, y1, x2, y2, ...
+    # Stop: 15 cm ahead of the bumper, 3 cm at the sides (a 0.9 m door leaves 23 cm).
+    # Slowdown: 50 cm ahead, 10 cm at the sides, to 40 % speed.
+    # max_points: the action fires when more than this many scan points are inside.
+    polygons: [PolygonStop, PolygonSlow]
+    PolygonStop:
+      type: polygon
+      points: [0.45, 0.25, 0.45, -0.25, -0.32, -0.25, -0.32, 0.25]
+      action_type: stop
+      max_points: 3
+      visualize: true
+      polygon_pub_topic: polygon_stop
+      enabled: true
+    PolygonSlow:
+      type: polygon
+      points: [0.80, 0.32, 0.80, -0.32, -0.35, -0.32, -0.35, 0.32]
+      action_type: slowdown
+      max_points: 3
+      slowdown_ratio: 0.4
+      visualize: true
+      polygon_pub_topic: polygon_slowdown
+      enabled: true
+    observation_sources: [scan]
+    scan:
+      type: scan
+      topic: /scan
+      enabled: true
