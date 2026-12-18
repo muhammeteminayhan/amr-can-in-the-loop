@@ -35,8 +35,9 @@ Resume here in a new session. Newest entry first.
 
 ## Next steps
 
-1. M4: cyclictest baseline on CPUs 4 and 6 (`rt-tests` installed; parser/runner not yet
-   written), from a shell with the rtprio limit.
+1. M4: cyclictest baseline: runner ready (`make bench-cyclictest ARGS='--out
+   results/m4_cyclictest'`, 4 cells × 60 s, ~5 min); must run from a shell with the rtprio
+   limit (cyclictest needs SCHED_FIFO rights even for its SCHED_OTHER cells).
 2. M2: record a candump fixture from the ECU sim on vcan (`amr_can_protocol/test/fixtures`).
 3. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run. M4
    showed a non-RT ECU sim can stall 104 ms under stress-ng and trip the 100 ms link

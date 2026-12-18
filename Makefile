@@ -16,7 +16,7 @@ TEST_SEL := $(if $(PKGS),--packages-select $(PKGS),) $(SKIP_SEL)
 CPP_DIRS := $(WS)/src
 PY_DIRS  := $(WS)/src scripts
 
-.PHONY: help ascii build test test-vcan lint format tidy codegen deps-check sim sim-can bench clean distclean du bench-m4
+.PHONY: help ascii build test test-vcan lint format tidy codegen deps-check sim sim-can bench clean distclean du bench-m4 bench-cyclictest
 
 help:
 	@echo "make build | test | test-vcan | lint | format | codegen | deps-check | sim | sim-can | bench | clean | du"
@@ -68,6 +68,11 @@ bench:
 # M4 timing matrix, e.g. make bench-m4 ARGS='--hw can --capture --out results/m4_can'
 bench-m4:
 	$(X) python3 -m amr_bench.run_m4 $(ARGS)
+
+# M4 cyclictest baseline (needs a shell with an rtprio limit >= 80), e.g.
+# make bench-cyclictest ARGS='--out results/m4_cyclictest'
+bench-cyclictest:
+	$(X) python3 -m amr_bench.cyclictest $(ARGS)
 
 clean:
 	rm -rf $(WS)/build $(WS)/install $(WS)/log
