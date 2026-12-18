@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!-- ros2_control block. `hw` selects the hardware plugin:
+       mock : mock_components/GenericSystem (no simulator, command mirrored to state)
+       gz   : gz_ros2_control in Gazebo (the reference "ideal drive")
+       can  : amr_can_hw/CanSystem, the CAN hardware interface talking to the ECU -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="amr_wheel_interfaces" params="name">
+    <joint name="${name}">
+      <command_interface name="velocity">
+        <param name="min">-20</param>
+        <param name="max">20</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="amr_ros2_control" params="hw can_interface:=vcan0 heartbeat_timeout_ms:=100">
+    <ros2_control name="amr_drive" type="system">
+      <hardware>
+        <xacro:if value="${hw == 'mock'}">
+          <plugin>mock_components/GenericSystem</plugin>
+          <param name="calculate_dynamics">true</param>
+        </xacro:if>
+        <xacro:if value="${hw == 'gz'}">
+          <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        </xacro:if>
+        <xacro:if value="${hw == 'can'}">
+          <plugin>amr_can_hw/CanSystem</plugin>
+          <param name="can_interface">${can_interface}</param>
+          <param name="left_joint">left_wheel_joint</param>
+          <param name="right_joint">right_wheel_joint</param>
+          <param name="encoder_cpr">16384</param>
+          <param name="heartbeat_timeout_ms">${heartbeat_timeout_ms}</param>
+          <param name="heartbeat_period_ms">50</param>
+        </xacro:if>
+      </hardware>
+      <xacro:amr_wheel_interfaces name="left_wheel_joint"/>
+      <xacro:amr_wheel_interfaces name="right_wheel_joint"/>
+      <xacro:if value="${hw == 'can'}">
+        <!-- ECU health, read by amr_can_hw/EcuStatusBroadcaster -> /diagnostics -->
+        <gpio name="ecu">
+          <state_interface name="state"/>
+          <state_interface name="fault_code"/>
+          <state_interface name="status_flags"/>
+          <state_interface name="rx_crc_errors"/>
+          <state_interface name="rx_seq_errors"/>
+          <state_interface name="link_ok"/>
+          <state_interface name="host_rx_e2e_errors"/>
+          <state_interface name="host_tx_failures"/>
+          <state_interface name="feedback_age_ms"/>
+        </gpio>
+      </xacro:if>
+    </ros2_control>
+  </xacro:macro>
+</robot>

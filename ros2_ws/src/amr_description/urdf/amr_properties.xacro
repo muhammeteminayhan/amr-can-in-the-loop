@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!-- Single place for the robot's dimensions. Nav2's footprint and the controller's
+     wheel parameters must agree with these (checked by test/test_urdf.py). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="chassis_length" value="0.60"/>
+  <xacro:property name="chassis_width" value="0.44"/>
+  <xacro:property name="chassis_height" value="0.30"/>
+  <xacro:property name="chassis_clearance" value="0.03"/>
+  <xacro:property name="chassis_mass" value="30.0"/>
+
+  <xacro:property name="wheel_radius" value="0.075"/>
+  <xacro:property name="wheel_width" value="0.04"/>
+  <xacro:property name="wheel_separation" value="0.40"/>
+  <xacro:property name="wheel_mass" value="1.0"/>
+
+  <xacro:property name="caster_radius" value="0.035"/>
+  <xacro:property name="caster_x" value="0.22"/>
+  <xacro:property name="caster_mass" value="0.3"/>
+
+  <xacro:property name="laser_x" value="0.20"/>
+  <xacro:property name="laser_z_above_chassis" value="0.03"/>
+  <xacro:property name="imu_z" value="0.05"/>
+</robot>

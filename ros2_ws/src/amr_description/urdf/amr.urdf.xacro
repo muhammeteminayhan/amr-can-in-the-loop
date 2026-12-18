@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- Robot description without any simulator tags. For Gazebo use
+     amr_gazebo/urdf/amr_gz.urdf.xacro, which wraps these macros. -->
+<robot name="amr" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="hw" default="mock"/>
+  <xacro:arg name="can_interface" default="vcan0"/>
+  <xacro:arg name="heartbeat_timeout_ms" default="100"/>
+
+  <xacro:include filename="$(find amr_description)/urdf/amr_core.xacro"/>
+  <xacro:include filename="$(find amr_description)/urdf/amr_ros2_control.xacro"/>
+
+  <xacro:amr_core/>
+  <xacro:amr_ros2_control hw="$(arg hw)" can_interface="$(arg can_interface)"
+                          heartbeat_timeout_ms="$(arg heartbeat_timeout_ms)"/>
+</robot>

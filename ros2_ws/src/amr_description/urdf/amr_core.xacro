@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<!-- Links and joints only: no simulator- or hardware-specific tags. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find amr_description)/urdf/amr_properties.xacro"/>
+  <xacro:include filename="$(find amr_description)/urdf/inertia.xacro"/>
+
+  <xacro:macro name="amr_core">
+    <!-- base_footprint: on the ground, below the wheel axle midpoint (REP 120). -->
+    <link name="base_footprint"/>
+
+    <!-- base_link: at the wheel axle height, centred between the wheels. -->
+    <link name="base_link"/>
+    <joint name="base_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="base_link"/>
+      <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+    </joint>
+
+    <link name="chassis_link">
+      <visual>
+        <geometry><box size="${chassis_length} ${chassis_width} ${chassis_height}"/></geometry>
+        <material name="hospital_white"><color rgba="0.92 0.92 0.95 1"/></material>
+      </visual>
+      <collision>
+        <geometry><box size="${chassis_length} ${chassis_width} ${chassis_height}"/></geometry>
+      </collision>
+      <xacro:box_inertia m="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="${chassis_height}"/>
+    </link>
+    <joint name="chassis_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="chassis_link"/>
+      <origin xyz="0 0 ${chassis_clearance + chassis_height/2 - wheel_radius}" rpy="0 0 0"/>
+    </joint>
+
+    <xacro:macro name="wheel" params="side y">
+      <link name="${side}_wheel_link">
+        <visual>
+          <origin rpy="${pi/2} 0 0"/>
+          <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+          <material name="rubber"><color rgba="0.1 0.1 0.1 1"/></material>
+        </visual>
+        <collision>
+          <origin rpy="${pi/2} 0 0"/>
+          <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        </collision>
+        <xacro:cylinder_inertia m="${wheel_mass}" r="${wheel_radius}" h="${wheel_width}"/>
+      </link>
+      <!-- Positive rotation about +y drives the robot forward on both sides. -->
+      <joint name="${side}_wheel_joint" type="continuous">
+        <parent link="base_link"/>
+        <child link="${side}_wheel_link"/>
+        <origin xyz="0 ${y} 0" rpy="0 0 0"/>
+        <axis xyz="0 1 0"/>
+        <limit effort="20" velocity="20"/>
+        <dynamics damping="0.0" friction="0.0"/>
+      </joint>
+    </xacro:macro>
+    <xacro:wheel side="left" y="${wheel_separation/2}"/>
+    <xacro:wheel side="right" y="${-wheel_separation/2}"/>
+
+    <xacro:macro name="caster" params="name x">
+      <link name="${name}_caster_link">
+        <visual><geometry><sphere radius="${caster_radius}"/></geometry></visual>
+        <collision><geometry><sphere radius="${caster_radius}"/></geometry></collision>
+        <xacro:sphere_inertia m="${caster_mass}" r="${caster_radius}"/>
+      </link>
+      <joint name="${name}_caster_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="${name}_caster_link"/>
+        <origin xyz="${x} 0 ${caster_radius - wheel_radius}" rpy="0 0 0"/>
+      </joint>
+    </xacro:macro>
+    <xacro:caster name="front" x="${caster_x}"/>
+    <xacro:caster name="rear" x="${-caster_x}"/>
+
+    <!-- 2D LiDAR on top of the chassis, 360 degree field of view. -->
+    <link name="laser">
+      <visual>
+        <geometry><cylinder radius="0.035" length="0.04"/></geometry>
+        <material name="sensor_black"><color rgba="0.05 0.05 0.05 1"/></material>
+      </visual>
+    </link>
+    <joint name="laser_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="laser"/>
+      <origin xyz="${laser_x} 0 ${chassis_clearance + chassis_height + laser_z_above_chassis - wheel_radius}" rpy="0 0 0"/>
+    </joint>
+
+    <link name="imu_link"/>
+    <joint name="imu_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="imu_link"/>
+      <origin xyz="0 0 ${imu_z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+</robot>
