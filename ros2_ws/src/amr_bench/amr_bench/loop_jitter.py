@@ -20,7 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -35,6 +35,7 @@ class ProbeRun:
     update_rate_hz: float
     dropped: int
     mono_ns: list[int]
+    cm_ns: list[int] = field(default_factory=list)  # controller-manager time (system clock)
 
 
 def read_probe_csv(path: Path, rate_hz: float | None = None) -> ProbeRun:
@@ -49,8 +50,13 @@ def read_probe_csv(path: Path, rate_hz: float | None = None) -> ProbeRun:
         raise ValueError(f"{path}: update_rate_hz={rate}")
     if lines[1].strip() != "mono_ns,cm_time_ns,period_ns":
         raise ValueError(f"{path}: unexpected header {lines[1]!r}")
-    mono = [int(line.split(",", 1)[0]) for line in lines[2:] if line.strip()]
-    return ProbeRun(update_rate_hz=rate, dropped=int(meta.get("dropped", 0)), mono_ns=mono)
+    rows = [line.split(",") for line in lines[2:] if line.strip()]
+    return ProbeRun(
+        update_rate_hz=rate,
+        dropped=int(meta.get("dropped", 0)),
+        mono_ns=[int(r[0]) for r in rows],
+        cm_ns=[int(r[1]) for r in rows],
+    )
 
 
 def after_warmup(run: ProbeRun, warmup_s: float) -> list[int]:
@@ -61,6 +67,17 @@ def after_warmup(run: ProbeRun, warmup_s: float) -> list[int]:
     if len(t) < 3:
         raise ValueError("fewer than 3 samples after the warm-up")
     return t
+
+
+def wall_window(run: ProbeRun, warmup_s: float = 1.0) -> tuple[float, float]:
+    """The measured interval on the system clock (s), as candump timestamps are: from the
+    first sample after the warm-up to the last sample. Without sim time the controller
+    manager's time is the system clock."""
+    if len(run.cm_ns) != len(run.mono_ns) or not run.cm_ns:
+        raise ValueError("no controller-manager timestamps")
+    t0 = run.mono_ns[0]
+    first = next(i for i, x in enumerate(run.mono_ns) if (x - t0) >= warmup_s * 1e9)
+    return run.cm_ns[first] / 1e9, run.cm_ns[-1] / 1e9
 
 
 def period_deviation_us(run: ProbeRun, warmup_s: float = 1.0) -> list[float]:

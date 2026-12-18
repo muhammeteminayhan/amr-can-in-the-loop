@@ -1,6 +1,6 @@
 import pytest
 
-from amr_bench.bus_timing import analyze_interface, bus_load_windows, ecu_response_times
+from amr_bench.bus_timing import analyze, analyze_interface, bus_load_windows, ecu_response_times
 from amr_bench.can_log import Frame, e2e_crc, frame_bits
 
 
@@ -70,3 +70,12 @@ def test_bus_load_only_complete_windows():
     frames = [Frame(0.1 * k, "vcan0", 0x100, b"\x00" * 8) for k in range(25)]
     loads = bus_load_windows(frames, 500_000.0)
     assert len(loads) == 2  # 0..1 s and 1..2 s; 2.0..2.4 s is partial
+
+
+def test_a_window_keeps_start_up_out():
+    frames = traffic(n_cmds=300, skip_cmd={5, 6, 7})  # a 40 ms gap before the window
+    whole = analyze(frames)["vcan0"]
+    assert whole["wheel_cmd_period_us"]["max"] == pytest.approx(40_000)
+    inside = analyze(frames, window=(10.5, 12.99))["vcan0"]
+    assert inside["wheel_cmd_period_us"]["max"] == pytest.approx(10_000)
+    assert inside["wheel_cmd_sequence_gaps"] == 0

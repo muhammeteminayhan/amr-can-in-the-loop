@@ -112,10 +112,17 @@ def analyze_interface(frames: list[Frame], bitrate: float) -> dict[str, Any]:
     return out
 
 
-def analyze(frames: list[Frame], bitrate: float = 500_000.0) -> dict[str, dict[str, Any]]:
+def analyze(
+    frames: list[Frame],
+    bitrate: float = 500_000.0,
+    window: tuple[float, float] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Per interface; with a window (s, capture clock) only the frames inside it count, so
+    start-up (the enable sequence) and shutdown stay out of the statistics."""
     by_iface: dict[str, list[Frame]] = defaultdict(list)
     for f in frames:
-        by_iface[f.iface].append(f)
+        if window is None or window[0] <= f.t <= window[1]:
+            by_iface[f.iface].append(f)
     return {iface: analyze_interface(fs, bitrate) for iface, fs in sorted(by_iface.items())}
 
 

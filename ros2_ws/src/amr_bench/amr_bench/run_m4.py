@@ -21,6 +21,7 @@ listed as "not run" with the reason. Raw files go to results/raw/ (not committed
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import resource
 import shutil
@@ -288,9 +289,21 @@ def run_cell(cell: Cell, args: argparse.Namespace, cm: ControllerManager, raw: P
 
     if result["status"] != "ok":
         return result
-    rt = [
-        t for proc in result.get("sched", {}).values() for t in proc["rt_threads"]
-    ]  # all RT threads in the session
+    return analyze_cell(cell, result, args)
+
+
+ANALYSIS_REASONS = ("SCHED_FIFO requested", "RT threads found", "loop ran at")
+
+
+def analyze_cell(cell: Cell, result: dict, args: argparse.Namespace) -> dict:
+    """(Re)compute every statistic of a measured cell from its raw files."""
+    if result["status"] != "ok" and not result.get("reason", "").startswith(ANALYSIS_REASONS):
+        return result
+    result = {k: v for k, v in result.items() if k not in ("loop", "bus", "cmd_latency")}
+    result.update(status="ok")
+    result.pop("reason", None)
+    d = Path(result["raw_dir"])
+    rt = [t for proc in result.get("sched", {}).values() for t in proc["rt_threads"]]
     cm_rt = [
         t
         for name, proc in result.get("sched", {}).items()
@@ -301,17 +314,21 @@ def run_cell(cell: Cell, args: argparse.Namespace, cm: ControllerManager, raw: P
         result.update(status="failed", reason="SCHED_FIFO requested but not granted")
     if not cell.fifo and rt:
         result.update(status="failed", reason="RT threads found although FIFO was off")
-    run = loop_jitter.read_probe_csv(probe_csv, cell.rate)
+    run = loop_jitter.read_probe_csv(d / "loop_probe.csv", cell.rate)
     result["loop"] = loop_jitter.analyze(run, args.warmup)
     p50 = result["loop"]["period_us"]["p50"]
     if abs(p50 - 1e6 / cell.rate) > 0.1e6 / cell.rate:
         result.update(status="failed", reason=f"loop ran at {1e6 / p50:.0f} Hz, not {cell.rate}")
-    if capture and (d / "candump.log").exists():
+    if cell.hw == "can" and (d / "candump.log").exists():
+        # Only the measured interval: the capture also covers start-up (the enable
+        # sequence sends a zero command every 10 ms) and shutdown.
+        window = loop_jitter.wall_window(run, args.warmup)
+        result["bus_window_s"] = list(window)
         frames = can_log.read_log(d / "candump.log")
-        result["bus"] = bus_timing.analyze(frames, args.bitrate)
+        result["bus"] = bus_timing.analyze(frames, args.bitrate, window)
         if (d / "steps.csv").exists():
             result["cmd_latency"] = cmd_latency.analyze(
-                d / "steps.csv", d / "candump.log", args.can
+                d / "steps.csv", d / "candump.log", args.can, window
             )
     return result
 
@@ -359,6 +376,13 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
             "",
             "## Bus side (can mode, candump on the host interface)",
             "",
+            "Frames inside each cell's measured interval only (start-up and shutdown excluded)."
+            " Command latency: velocity command published → first changed WHEEL_CMD on the bus"
+            " (steps at random phases, seeded). ECU response: WHEEL_CMD → the ECU's WHEEL_FB"
+            " echoing its counter; the ECU steps at 1 kHz on its own grid, so within a run the"
+            " response mostly reflects the phase between the two loops (p50 differs from cell to"
+            " cell for that reason); p99 and max show the scheduling hiccups.",
+            "",
             "| Cell | Command latency p50 / p99 / max (µs) | ECU response p50 / p99 / max (µs)"
             " | WHEEL_CMD period p99 / max (µs) | Bus load mean / max (%) | E2E failures"
             " | Sequence gaps |",
@@ -394,6 +418,14 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
     ]
     if figure:
         lines += ["", f"![Period histograms]({figure})"]
+    orig = extra.get("reanalysis_of")
+    if orig:
+        sha = ((orig.get("git") or {}).get("commit") or "unknown")[:12]
+        lines += [
+            "",
+            f"Measured by `{orig.get('command')}` at commit `{sha}` on"
+            f" {orig.get('timestamp_utc')}; the tables were recomputed from those raw files:",
+        ]
     lines += ["", metadata.markdown_footer(meta), ""]
     return "\n".join(lines)
 
@@ -450,7 +482,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True, help="results/<name> (no suffix)")
     ap.add_argument("--raw", type=Path, help="default: results/raw/<name>")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
+    ap.add_argument(
+        "--reanalyze",
+        action="store_true",
+        help="recompute the tables of an earlier run of --out from its raw files",
+    )
     args = ap.parse_args(argv)
+    if args.reanalyze:
+        return reanalyze(args, argv)
 
     cells = [
         Cell(args.hw, rate, fifo == "on", stress == "on")
@@ -511,6 +550,10 @@ def main(argv: list[str] | None = None) -> int:
             "cells": {c.name: results[c.name] for c in cells},
         },
     )
+    return write_outputs(cells, results, meta, args)
+
+
+def write_outputs(cells: list[Cell], results: dict[str, dict], meta: dict, args) -> int:
     out_md = args.out.with_suffix(".md")
     png = args.out.with_name(args.out.name + "_period_hist.png")
     git = meta.get("git", {})
@@ -526,6 +569,36 @@ def main(argv: list[str] | None = None) -> int:
     metadata.write(meta, args.out.with_suffix(".meta.json"))
     print(text, end="")
     return 0 if all(results[c.name]["status"] != "failed" for c in cells) else 1
+
+
+def cell_from_name(name: str) -> Cell:
+    hw, rate, fifo, stress = name.split("_")
+    return Cell(hw, int(rate.removesuffix("hz")), fifo.endswith("on"), stress.endswith("on"))
+
+
+def reanalyze(args: argparse.Namespace, argv: list[str] | None) -> int:
+    """Rebuild the tables of an earlier run from its raw files and metadata. The new
+    metadata names this command and commit and keeps the original run's under
+    extra.reanalysis_of."""
+    old = json.loads(args.out.with_suffix(".meta.json").read_text(encoding="utf-8"))
+    extra = dict(old["extra"])
+    args.warmup = extra.get("warmup_s", args.warmup)
+    cells = [cell_from_name(n) for n in extra["cells"]]
+    results = {c.name: analyze_cell(c, extra["cells"][c.name], args) for c in cells}
+    extra["cells"] = results
+    extra["reanalysis_of"] = {
+        k: old.get(k) for k in ("command", "git", "timestamp_utc", "host", "seed")
+    }
+    meta = metadata.collect(
+        args.repo,
+        ["python3", "-m", "amr_bench.run_m4", *(sys.argv[1:] if argv is None else argv)],
+        configs=[],
+        seed=old.get("seed"),
+        extra=extra,
+    )
+    meta["configs"] = old.get("configs", {})
+    meta["host"] = old.get("host", meta["host"])
+    return write_outputs(cells, results, meta, args)
 
 
 if __name__ == "__main__":

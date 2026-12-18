@@ -3,7 +3,16 @@ import os
 import subprocess
 
 from amr_bench.loop_jitter import read_probe_csv
-from amr_bench.run_m4 import Cell, figure, launch_cmd, preconditions, render, sched_snapshot
+from amr_bench.run_m4 import (
+    Cell,
+    analyze_cell,
+    cell_from_name,
+    figure,
+    launch_cmd,
+    preconditions,
+    render,
+    sched_snapshot,
+)
 
 
 def args(**kw):
@@ -76,3 +85,24 @@ def test_render_and_figure_from_a_synthetic_cell(tmp_path):
     png = tmp_path / "fig.png"
     assert figure([ok, skipped], results, png, "footer")
     assert png.stat().st_size > 1000
+
+
+def test_reanalysis_recomputes_from_raw_files(tmp_path):
+    c = Cell("mock", 100, fifo=False, stress=False)
+    assert cell_from_name(c.name) == c
+    assert cell_from_name("can_500hz_fifo-on_stress-on") == Cell("can", 500, True, True)
+    raw = tmp_path / c.name
+    raw.mkdir()
+    t = [5_000_000_000 + k * 10_000_000 for k in range(500)]
+    (raw / "loop_probe.csv").write_text(
+        "# loop_probe samples; update_rate_hz=0 dropped=0\nmono_ns,cm_time_ns,period_ns\n"
+        + "".join(f"{x},{x},0\n" for x in t),
+        encoding="ascii",
+    )
+    stale = {"status": "ok", "raw_dir": str(raw), "loop": {"stale": True}, "sched": {}}
+    r = analyze_cell(c, stale, argparse.Namespace(warmup=2.0, can="vcan0", bitrate=500e3))
+    assert r["status"] == "ok" and "stale" not in r["loop"]
+    assert r["loop"]["cycles"] == 299
+    assert stale["loop"] == {"stale": True}  # the input is not modified
+    gone = {"status": "failed", "reason": "loop_probe wrote no CSV"}
+    assert analyze_cell(c, gone, argparse.Namespace(warmup=2.0)) is gone

@@ -1,6 +1,6 @@
 import pytest
 
-from amr_bench.loop_jitter import analyze, read_probe_csv
+from amr_bench.loop_jitter import analyze, read_probe_csv, wall_window
 
 T_NS = 10_000_000  # 100 Hz
 
@@ -52,3 +52,17 @@ def test_needs_samples_after_warmup(tmp_path):
     write_probe(p, [0, T_NS, 2 * T_NS, 3 * T_NS])
     with pytest.raises(ValueError):
         analyze(read_probe_csv(p), warmup_s=1.0)
+
+
+def test_wall_window_is_on_the_controller_manager_clock(tmp_path):
+    p = tmp_path / "probe.csv"
+    mono = [2_000_000_000 + k * T_NS for k in range(300)]
+    offset = 1_700_000_000_000_000_000  # system clock
+    p.write_text(
+        "# loop_probe samples; update_rate_hz=100 dropped=0\nmono_ns,cm_time_ns,period_ns\n"
+        + "".join(f"{t},{t + offset},{T_NS}\n" for t in mono),
+        encoding="ascii",
+    )
+    lo, hi = wall_window(read_probe_csv(p), warmup_s=1.0)
+    assert lo == pytest.approx((mono[100] + offset) / 1e9)
+    assert hi == pytest.approx((mono[-1] + offset) / 1e9)

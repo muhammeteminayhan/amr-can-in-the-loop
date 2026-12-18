@@ -74,9 +74,17 @@ def read_steps(path: Path) -> list[float]:
         return [float(row["t_wall"]) for row in csv.DictReader(f)]
 
 
-def analyze(steps_csv: Path, candump_log: Path, iface: str | None = None) -> dict[str, Any]:
+def analyze(
+    steps_csv: Path,
+    candump_log: Path,
+    iface: str | None = None,
+    window: tuple[float, float] | None = None,
+) -> dict[str, Any]:
     frames = [f for f in read_log(candump_log) if iface is None or f.iface == iface]
-    lat, skipped = step_latencies(read_steps(steps_csv), frames)
+    steps = read_steps(steps_csv)
+    if window is not None:
+        steps = [t for t in steps if window[0] <= t <= window[1]]
+    lat, skipped = step_latencies(steps, frames)
     out: dict[str, Any] = {"steps": len(lat) + skipped, "skipped": skipped}
     if lat:
         out["latency_us"] = summarize(x * 1e6 for x in lat).as_dict()
