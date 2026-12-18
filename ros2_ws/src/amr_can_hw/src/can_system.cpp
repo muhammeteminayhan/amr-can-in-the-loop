@@ -54,6 +54,25 @@ uint64_t CanSystem::now_ns() const {
                                    .count());
 }
 
+uint64_t CanSystem::host_now(const rclcpp::Time* loop_time) {
+  const uint64_t steady = now_ns();
+  if (!ros_time_) {
+    return steady;
+  }
+  const int64_t loop_ns = loop_time != nullptr ? loop_time->nanoseconds() : -1;
+  if (!host_started_) {
+    host_started_ = true;
+    host_ns_ = steady;
+  } else if (loop_time == nullptr) {
+    host_ns_ += steady > last_steady_ns_ ? steady - last_steady_ns_ : 0;
+  } else if (last_loop_ns_ >= 0 && loop_ns > last_loop_ns_) {
+    host_ns_ += static_cast<uint64_t>(loop_ns - last_loop_ns_);
+  }
+  last_loop_ns_ = loop_ns;
+  last_steady_ns_ = steady;
+  return host_ns_;
+}
+
 void CanSystem::wait_1ms() const {
   if (hooks_.wait_1ms) {
     hooks_.wait_1ms();
@@ -85,6 +104,13 @@ CallbackReturn CanSystem::on_init(const hardware_interface::HardwareInfo& info) 
     if ((p = find_param(info, "activation_timeout_ms")) != nullptr) {
       activation_timeout_ms_ = static_cast<uint32_t>(std::stoul(*p));
     }
+    if ((p = find_param(info, "time_base")) != nullptr) {
+      if (*p != "steady" && *p != "ros") {
+        RCLCPP_ERROR(logger_, "time_base must be steady or ros, got '%s'", p->c_str());
+        return CallbackReturn::ERROR;
+      }
+      ros_time_ = *p == "ros";
+    }
   } catch (const std::exception& e) {
     RCLCPP_ERROR(logger_, "invalid hardware parameter: %s", e.what());
     return CallbackReturn::ERROR;
@@ -113,8 +139,10 @@ CallbackReturn CanSystem::on_init(const hardware_interface::HardwareInfo& info) 
       return CallbackReturn::ERROR;
     }
   }
-  RCLCPP_INFO(logger_, "CAN drive on %s, link timeout %llu ms", can_interface_.c_str(),
-              static_cast<unsigned long long>(client_cfg_.link_timeout_ns / 1'000'000ull));
+  RCLCPP_INFO(logger_, "CAN drive on %s, link timeout %llu ms, %s time base",
+              can_interface_.c_str(),
+              static_cast<unsigned long long>(client_cfg_.link_timeout_ns / 1'000'000ull),
+              ros_time_ ? "ROS (sim)" : "steady");
   return CallbackReturn::SUCCESS;
 }
 
@@ -163,7 +191,7 @@ CallbackReturn CanSystem::on_configure(const rclcpp_lifecycle::State& /*previous
     bus_ = &socket_;
   }
   client_ = std::make_unique<DriveClient>(client_cfg_, *bus_);
-  client_->reset(now_ns());
+  client_->reset(host_now());
   positions_ = {};
   velocities_ = {};
   commands_ = {};
@@ -183,7 +211,7 @@ CallbackReturn CanSystem::on_cleanup(const rclcpp_lifecycle::State& /*previous_s
 bool CanSystem::wait_for(const std::function<bool()>& done, uint32_t timeout_ms,
                          const std::function<void(uint32_t, uint64_t)>& tick) {
   for (uint32_t i = 0; i < timeout_ms; ++i) {
-    const uint64_t t = now_ns();
+    const uint64_t t = host_now();
     client_->poll(t);
     if (done()) {
       return true;
@@ -194,7 +222,7 @@ bool CanSystem::wait_for(const std::function<bool()>& done, uint32_t timeout_ms,
     }
     wait_1ms();
   }
-  client_->poll(now_ns());
+  client_->poll(host_now());
   return done();
 }
 
@@ -222,7 +250,7 @@ CallbackReturn CanSystem::on_activate(const rclcpp_lifecycle::State& /*previous_
   const uint64_t reports_before = client_->ecu().state_reports;
   if (!wait_for(
           [&] {
-            return client_->link_ok(now_ns()) && client_->ecu().state_reports > reports_before;
+            return client_->link_ok(host_now()) && client_->ecu().state_reports > reports_before;
           },
           activation_timeout_ms_)) {
     RCLCPP_ERROR(logger_, "activate: no heartbeat from the ECU on %s", can_interface_.c_str());
@@ -248,7 +276,7 @@ CallbackReturn CanSystem::on_activate(const rclcpp_lifecycle::State& /*previous_
   // 4. Enable with zero commands flowing, so the ECU's command timeout is satisfied.
   commands_ = {};
   if (ecu_state() != can::EcuState::kEnabled) {
-    client_->send_command(0.0f, 0.0f, now_ns());
+    client_->send_command(0.0f, 0.0f, host_now());
     if (!wait_for([&] { return ecu_state() == can::EcuState::kEnabled; }, activation_timeout_ms_,
                   repeat(can::ModeRequest::kEnable, true))) {
       RCLCPP_ERROR(logger_, "activate: ECU did not reach ENABLED (state %s)",
@@ -258,7 +286,7 @@ CallbackReturn CanSystem::on_activate(const rclcpp_lifecycle::State& /*previous_
   }
   error_reason_ = ErrorReason::kNone;
   active_ = true;
-  publish_gpio();
+  publish_gpio(host_now());
   RCLCPP_INFO(logger_, "activated: ECU ENABLED");
   return CallbackReturn::SUCCESS;
 }
@@ -269,11 +297,11 @@ CallbackReturn CanSystem::on_deactivate(const rclcpp_lifecycle::State& /*previou
   if (!client_) {
     return CallbackReturn::SUCCESS;
   }
-  client_->send_command(0.0f, 0.0f, now_ns());
+  client_->send_command(0.0f, 0.0f, host_now());
   client_->send_mode(can::ModeRequest::kDisable);
   // The ECU ramps down and goes to READY; waiting is best effort.
   wait_for([&] { return client_->ecu().state != can::EcuState::kEnabled; }, activation_timeout_ms_);
-  publish_gpio();
+  publish_gpio(host_now());
   return CallbackReturn::SUCCESS;
 }
 
@@ -282,7 +310,7 @@ CallbackReturn CanSystem::on_error(const rclcpp_lifecycle::State& /*previous_sta
   active_ = false;
   commands_ = {};
   if (client_) {
-    client_->send_command(0.0f, 0.0f, now_ns());
+    client_->send_command(0.0f, 0.0f, host_now());
     client_->send_mode(can::ModeRequest::kDisable);
   }
   RCLCPP_ERROR(logger_, "on_error: %s", to_string(error_reason_));
@@ -292,10 +320,9 @@ CallbackReturn CanSystem::on_error(const rclcpp_lifecycle::State& /*previous_sta
   return CallbackReturn::SUCCESS;  // -> UNCONFIGURED: configure + activate to recover
 }
 
-void CanSystem::publish_gpio() {
+void CanSystem::publish_gpio(uint64_t t) {
   const auto& e = client_->ecu();
   const auto& s = client_->stats();
-  const uint64_t t = now_ns();
   gpio_[kGpioState] = static_cast<double>(static_cast<uint8_t>(e.state));
   gpio_[kGpioFaultCode] = static_cast<double>(static_cast<uint8_t>(e.fault));
   gpio_[kGpioStatusFlags] = e.flags;
@@ -308,19 +335,19 @@ void CanSystem::publish_gpio() {
       client_->feedback_seen() ? static_cast<double>(client_->feedback_age_ns(t)) * 1e-6 : -1.0;
 }
 
-hardware_interface::return_type CanSystem::read(const rclcpp::Time& /*time*/,
+hardware_interface::return_type CanSystem::read(const rclcpp::Time& time,
                                                 const rclcpp::Duration& /*period*/) {
   if (!client_) {
     return hardware_interface::return_type::ERROR;
   }
-  const uint64_t t = now_ns();
+  const uint64_t t = host_now(&time);
   client_->poll(t);
   const auto& wheels = client_->wheels();
   for (std::size_t w = 0; w < 2; ++w) {
     positions_[w] = wheels[w].position;
     velocities_[w] = wheels[w].velocity;
   }
-  publish_gpio();
+  publish_gpio(t);
 
   if (active_) {
     if (!client_->link_ok(t)) {
@@ -335,12 +362,12 @@ hardware_interface::return_type CanSystem::read(const rclcpp::Time& /*time*/,
   return hardware_interface::return_type::OK;
 }
 
-hardware_interface::return_type CanSystem::write(const rclcpp::Time& /*time*/,
+hardware_interface::return_type CanSystem::write(const rclcpp::Time& time,
                                                  const rclcpp::Duration& /*period*/) {
   if (!client_) {
     return hardware_interface::return_type::ERROR;
   }
-  const uint64_t t = now_ns();
+  const uint64_t t = host_now(&time);
   if (active_) {
     std::array<float, 2> cmd{};
     for (std::size_t w = 0; w < 2; ++w) {

@@ -7,8 +7,9 @@ hw:=can   amr_can_hw/CanSystem on `can_interface` (ECU and bridge started elsewh
           (ECU health on /diagnostics).
 
 use_sim_time:=true (Gazebo, M6) puts robot_state_publisher, the controller manager and
-its controllers on /clock, so odometry is stamped in sim time. The CAN hardware itself
-keeps the steady clock (it ignores ros2_control's time argument).
+its controllers on /clock, so odometry is stamped in sim time, and runs the CAN hardware's
+heartbeat and link timeout on the same time (time_base:=ros): /clock reaches the nodes in
+bursts after a stall, and a steady-clock heartbeat then falls behind the sim-time ECU.
 
 Timing knobs (M4): update_rate, thread_priority (SCHED_FIFO, needs an rtprio limit),
 lock_memory, cpu (taskset CPU list for the controller manager process), and
@@ -53,6 +54,7 @@ def _setup(context):
                 f" hw:={hw}",
                 f" can_interface:={arg('can_interface')}",
                 f" heartbeat_timeout_ms:={arg('heartbeat_timeout_ms')}",
+                f" time_base:={'ros' if sim_time['use_sim_time'] else 'steady'}",
             ]
         ),
         value_type=str,

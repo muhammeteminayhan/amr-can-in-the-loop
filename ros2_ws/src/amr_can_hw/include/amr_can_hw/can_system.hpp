@@ -85,18 +85,31 @@ public:
 
 private:
   uint64_t now_ns() const;
+  // The DriveClient's time: heartbeat period, link timeout, round trip. time_base
+  // "steady" (hardware): the steady clock. time_base "ros" (simulation): in read() and
+  // write() it advances with the time ros2_control passes in, which is /clock under
+  // use_sim_time, so the heartbeat and the link timeout share the time base of the
+  // command rate and of the ECU; in lifecycle callbacks, which get no ROS time, it
+  // advances with the steady clock. Monotonic in both modes. Lifecycle callbacks and
+  // read()/write() are serialized by the resource manager's lock.
+  uint64_t host_now(const rclcpp::Time* loop_time = nullptr);
   void wait_1ms() const;
   // Pumps rx and keeps the heartbeat going until `done()` or `timeout_ms` elapsed.
   // `tick(i, now)` runs once per millisecond before waiting (resending requests that the
   // ECU may have dropped, keeping zero commands flowing). Returns done().
   bool wait_for(const std::function<bool()>& done, uint32_t timeout_ms,
                 const std::function<void(uint32_t, uint64_t)>& tick = {});
-  void publish_gpio();
+  void publish_gpio(uint64_t t);
 
   std::string can_interface_;
   std::array<std::string, 2> joints_;
   DriveClientConfig client_cfg_{};
   uint32_t activation_timeout_ms_{1000};
+  bool ros_time_{false};
+  bool host_started_{false};
+  uint64_t host_ns_{0};
+  uint64_t last_steady_ns_{0};
+  int64_t last_loop_ns_{-1};  // ROS time of the last read()/write(); -1 after a callback
 
   can::SocketCanBus socket_;
   can::CanBus* bus_{nullptr};

@@ -15,7 +15,7 @@
     </joint>
   </xacro:macro>
 
-  <xacro:macro name="amr_ros2_control" params="hw can_interface:=vcan0 heartbeat_timeout_ms:=100">
+  <xacro:macro name="amr_ros2_control" params="hw can_interface:=vcan0 heartbeat_timeout_ms:=100 time_base:=steady">
     <ros2_control name="amr_drive" type="system">
       <hardware>
         <xacro:if value="${hw == 'mock'}">
@@ -33,6 +33,7 @@
           <param name="encoder_cpr">16384</param>
           <param name="heartbeat_timeout_ms">${heartbeat_timeout_ms}</param>
           <param name="heartbeat_period_ms">50</param>
+          <param name="time_base">${time_base}</param>
         </xacro:if>
       </hardware>
       <xacro:amr_wheel_interfaces name="left_wheel_joint"/>

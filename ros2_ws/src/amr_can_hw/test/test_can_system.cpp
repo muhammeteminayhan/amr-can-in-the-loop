@@ -289,6 +289,139 @@ TEST_F(CanSystemTest, ActivationFailsWithoutEcu) {
   EXPECT_EQ(sys.error_reason(), ErrorReason::kActivationFailed);
 }
 
+namespace {
+
+// M6: under use_sim_time, /clock can reach the nodes in a burst after a stall, so sim
+// time (the ECU, the controller loop and the time passed to read()/write()) runs far
+// ahead of the steady clock for a moment, or stands still while the steady clock moves.
+// Here the two clocks are separate: `wall_ns` is the steady clock.
+class CanSystemClockTest : public CanSystemTest, public ::testing::WithParamInterface<bool> {
+protected:
+  CanSystemClockTest() {
+    CanSystem::TestHooks hooks;
+    hooks.bus = &host_ep;
+    hooks.now_ns = [this] { return wall_ns; };
+    hooks.wait_1ms = [this] {
+      ecu.step_1ms();
+      wall_ns += 1'000'000;
+    };
+    sys.set_test_hooks(hooks);
+  }
+
+  bool ros_time_base() const { return GetParam(); }
+
+  void init_with_time_base() {
+    std::string urdf = kUrdf;
+    const std::string period = "<param name=\"heartbeat_period_ms\">50</param>";
+    urdf.insert(urdf.find(period) + period.size(), std::string("<param name=\"time_base\">") +
+                                                       (ros_time_base() ? "ros" : "steady") +
+                                                       "</param>");
+    const auto infos = hardware_interface::parse_control_resources_from_urdf(urdf);
+    ASSERT_EQ(infos.size(), 1u);
+    ASSERT_EQ(sys.on_init(infos[0]), CR::SUCCESS);
+    states = sys.export_state_interfaces();
+    commands = sys.export_command_interfaces();
+  }
+
+  // `ms` of sim time, `wall_us_per_ms` of steady time each.
+  return_type run_sim(int ms, uint64_t wall_us_per_ms) {
+    for (int i = 0; i < ms; ++i) {
+      wall_ns += wall_us_per_ms * 1000u;
+      ecu.step_1ms();
+      if (++t_ms % 10 == 0) {
+        const rclcpp::Time t(static_cast<int64_t>(ecu.clock.ns));
+        const auto r = sys.read(t, rclcpp::Duration::from_seconds(0.01));
+        if (r != return_type::OK) {
+          return r;
+        }
+        sys.write(t, rclcpp::Duration::from_seconds(0.01));
+      }
+    }
+    return return_type::OK;
+  }
+
+  void enable() {
+    init_with_time_base();
+    ASSERT_EQ(sys.on_configure(kUnconfigured), CR::SUCCESS);
+    run_sim(150, 1000);
+    ASSERT_EQ(sys.on_activate(kInactive), CR::SUCCESS);
+    ASSERT_EQ(ecu.ecu.state(), EcuState::kEnabled);
+    set_command(2.0, 2.0);
+    ASSERT_EQ(run_sim(500, 1000), return_type::OK);
+  }
+
+  uint64_t wall_ns{5'000'000'000};
+};
+
+}  // namespace
+
+TEST_P(CanSystemClockTest, ClockBurstKeepsTheHeartbeatOnlyOnTheRosTimeBase) {
+  enable();
+  // 600 ms of sim time in 30 ms of steady time (measured in M6: up to 398 ms of sim time
+  // in 100 ms of wall time). A 50 ms steady-clock heartbeat sends at most one frame in
+  // it, so one gap is >= 300 ms of ECU time: over the ECU's 250 ms timeout.
+  amr::can::Frame f;
+  while (safety_ep.receive(f)) {
+  }
+  const return_type r = run_sim(600, 50);
+  int hb = 0;
+  while (safety_ep.receive(f)) {
+    hb += f.id == amr::can::MsgInfo<amr::can::HbHost>::kId ? 1 : 0;
+  }
+  if (ros_time_base()) {
+    EXPECT_EQ(r, return_type::OK);
+    EXPECT_EQ(hb, 12);  // every 50 ms of sim time
+    EXPECT_EQ(ecu.ecu.state(), EcuState::kEnabled);
+    EXPECT_EQ(run_sim(200, 1000), return_type::OK);
+  } else {
+    // The steady-clock heartbeat falls behind the sim-time ECU: the failure seen in M6.
+    EXPECT_LE(hb, 1);
+    EXPECT_EQ(ecu.ecu.state(), EcuState::kFault);
+    EXPECT_EQ(ecu.ecu.fault(), amr::can::FaultCode::kHbTimeout);
+  }
+}
+
+TEST_P(CanSystemClockTest, ClockStallIsNoLinkLossOnTheRosTimeBase) {
+  enable();
+  wall_ns += 300'000'000;  // /clock stands still: neither the loop nor the ECU runs
+  // When /clock resumes, the controller loop may read before the ECU has sent anything.
+  const rclcpp::Time t(static_cast<int64_t>(ecu.clock.ns));
+  const return_type r = sys.read(t, rclcpp::Duration::from_seconds(0.01));
+  if (ros_time_base()) {
+    EXPECT_EQ(r, return_type::OK);
+    EXPECT_EQ(run_sim(50, 1000), return_type::OK);
+    EXPECT_EQ(ecu.ecu.state(), EcuState::kEnabled);
+  } else {
+    EXPECT_EQ(r, return_type::ERROR);
+    EXPECT_EQ(sys.error_reason(), ErrorReason::kLinkTimeout);
+  }
+}
+
+TEST_P(CanSystemClockTest, SilentEcuStillGivesLinkTimeoutInSimTime) {
+  enable();
+  ecu.running = false;
+  const int before = t_ms;
+  return_type r = return_type::OK;
+  while (r == return_type::OK && t_ms - before < 500) {
+    r = run_sim(1, 1000);
+  }
+  ASSERT_EQ(r, return_type::ERROR);
+  EXPECT_EQ(sys.error_reason(), ErrorReason::kLinkTimeout);
+  EXPECT_LE(t_ms - before, 100 + 10 + 10);
+}
+
+INSTANTIATE_TEST_SUITE_P(TimeBase, CanSystemClockTest, ::testing::Values(false, true),
+                         [](const auto& info) { return info.param ? "ros" : "steady"; });
+
+TEST(CanSystemParams, RejectsAnUnknownTimeBase) {
+  std::string urdf = kUrdf;
+  const std::string period = "<param name=\"heartbeat_period_ms\">50</param>";
+  urdf.insert(urdf.find(period) + period.size(), "<param name=\"time_base\">sim</param>");
+  const auto infos = hardware_interface::parse_control_resources_from_urdf(urdf);
+  CanSystem sys;
+  EXPECT_EQ(sys.on_init(infos[0]), CR::ERROR);
+}
+
 TEST(CanSystemSocket, ConfigureFailsCleanlyWithoutInterface) {
   const std::string urdf =
       std::string(kUrdf).replace(std::string(kUrdf).find(">vcan0<"), 7, ">amr_no_such_can0<");
