@@ -137,7 +137,18 @@ def time_base(c: Condition) -> dict[str, Any]:
             if a.get("n"):
                 ages[topic] = max(ages.get(topic, 0.0), a["max_abs_s"])
     nodes = max((len(r.get("use_sim_time", [])) for r in c.runs), default=0)
-    return {"nodes": nodes, "off": sorted(off), "unexplained": sorted(unexplained), "ages": ages}
+    clock = [r["clock_delivery"] for r in c.runs if r.get("clock_delivery", {}).get("n")]
+    return {
+        "nodes": nodes,
+        "off": sorted(off),
+        "unexplained": sorted(unexplained),
+        "ages": ages,
+        "clock_runs": len(clock),
+        "max_gap_ms": max((d["max_gap_ms"] for d in clock), default=math.nan),
+        "gaps_over_100ms": sum(d["gaps_over_ms"]["100"] for d in clock),
+        "max_burst_ms": max((d["max_sim_ms_per_100ms_wall"] for d in clock), default=math.nan),
+        "backwards": sum(d.get("backwards", 0) for d in clock),
+    }
 
 
 def can_counters(c: Condition) -> dict[str, Any]:
@@ -162,8 +173,25 @@ def can_counters(c: Condition) -> dict[str, Any]:
         "max_late_us": max(late, default=math.nan),
         "crc_err": total("crc_err"),
         "seq_err": total("seq_err"),
-        "transitions": [ln for ln in ecu_lines if ": t=" in ln],
+        "runs": [ecu_run(r) for r in c.runs],
     }
+
+
+def ecu_run(r: dict[str, Any]) -> dict[str, Any]:
+    """One run's ECU story from its state-change lines: when it was enabled (sim s) and
+    which faults or e-stops followed."""
+    enabled = None
+    events = []
+    for ln in r.get("ecu", []):
+        m = re.search(r"t=([\d.]+) (\w+) -> (\w+) \(fault (\w+)\)", ln)
+        if m is None:
+            continue
+        t, _, to, fault = m.groups()
+        if to == "ENABLED" and enabled is None:
+            enabled = float(t)
+        elif to in ("FAULT", "ESTOP"):
+            events.append(f"{to} {fault} at {float(t):.3f} s")
+    return {"run": r["run"], "enabled_s": enabled, "events": events}
 
 
 def render(conds: list[Condition], goals: list[str], meta: dict[str, Any], figure: str) -> str:
@@ -241,21 +269,33 @@ def render(conds: list[Condition], goals: list[str], meta: dict[str, Any], figur
         "## Simulation checks",
         "",
         "| Condition | Nodes checked | use_sim_time not true | Unexplained | "
-        "Max abs(stamp − /clock) per topic (s) |",
-        "|---|---|---|---|---|",
+        "Max abs(stamp − /clock) per topic (s) | /clock: longest gap (ms) | "
+        "gaps > 100 ms | most sim time in 100 ms wall (ms) |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for c in conds:
         tb = time_base(c)
         ages = ", ".join(f"{t} {v:.3f}" for t, v in sorted(tb["ages"].items()))
+        clock = (
+            f"{_f(tb['max_gap_ms'], 0)} | {tb['gaps_over_100ms']} | {_f(tb['max_burst_ms'], 0)}"
+            if tb["clock_runs"]
+            else "– | – | –"
+        )
         out.append(
             f"| {c.label} | {tb['nodes']} | {', '.join(tb['off']) or 'none'} | "
-            f"{', '.join(tb['unexplained']) or 'none'} | {ages} |"
+            f"{', '.join(tb['unexplained']) or 'none'} | {ages} | {clock} |"
         )
     out += [
         "",
         "Expected exceptions (recorded per node in the run files): `gz_ros2_control` only "
         "fetches the robot description; the two `bt_navigator_*_rclcpp_node` helpers are "
-        "spun only while a behaviour tree runs, so they do not answer.",
+        "spun only while a behaviour tree runs, so they do not answer; `spawner_*` are "
+        "short-lived CLI nodes; `amr_clock_probe` measures /clock against the wall clock.",
+        "",
+        "/clock columns: `amr_bench.clock_probe`, a process of its own subscribed to /clock, "
+        "timing each message against CLOCK_MONOTONIC (worst over the runs). A long gap "
+        "followed by a lot of sim time in a short wall time is a stall and a burst: every "
+        "sim-time node stands still, then races to catch up.",
     ]
 
     can = [(c, can_counters(c)) for c in conds if c.drive == "can"]
@@ -274,10 +314,21 @@ def render(conds: list[Condition], goals: list[str], meta: dict[str, Any], figur
                 f"| {c.label} | {k['frames']:,} | {k['dropped']:,} ({_f(rate, 2)} %) | "
                 f"{k['overruns']} | {_f(k['max_late_us'])} | {k['crc_err']} / {k['seq_err']} |"
             )
-        trans = [(c.label, t) for c, k in can for t in k["transitions"]]
-        if trans:
-            out += ["", "ECU state changes logged:", ""]
-            out += [f"- {label}: `{t}`" for label, t in trans[:20]]
+        out += ["", "ECU state per run (times on the ECU clock, sim s):", ""]
+        for c, k in can:
+            runs = k["runs"]
+            en = [x["enabled_s"] for x in runs if x["enabled_s"] is not None]
+            bad = [x for x in runs if x["events"] or x["enabled_s"] is None]
+            line = (
+                f"- {c.label}: enabled in {len(en)} of {len(runs)} runs"
+                + (f" (median at {statistics.median(en):.3f} s)" if en else "")
+                + ("; no faults" if not bad else "")
+            )
+            out.append(line)
+            for x in bad:
+                what = "; ".join(x["events"]) or "never enabled"
+                when = f"enabled at {x['enabled_s']:.3f} s, then " if x["enabled_s"] else ""
+                out.append(f"  - run {x['run']}: {when}{what}")
 
     problems = [
         (c.label, r["run"], p) for c in conds for r in c.runs for p in r.get("launch_problems", [])

@@ -50,6 +50,11 @@ NODE_NOTES = {
     "gz_ros2_control": "plugin-internal node: fetches robot_description, publishes nothing",
     "bt_navigator_navigate_to_pose_rclcpp_node": "BT helper node, spun only while a BT runs",
     "bt_navigator_navigate_through_poses_rclcpp_node": "BT helper node, spun only while a BT runs",
+    "amr_clock_probe": "the /clock delivery probe measures against the wall clock",
+}
+# Same, by name prefix.
+NODE_NOTE_PREFIXES = {
+    "spawner_": "controller_manager's spawner CLI, alive only until its controller is active",
 }
 
 
@@ -179,8 +184,11 @@ def check_use_sim_time(node: Any, timeout_s: float = 2.0) -> list[dict[str, Any]
                 value = "no answer"
         node.destroy_client(client)
         row = {"node": fq, "use_sim_time": value}
-        if name in NODE_NOTES:
-            row["note"] = NODE_NOTES[name]
+        note = NODE_NOTES.get(name) or next(
+            (v for k, v in NODE_NOTE_PREFIXES.items() if name.startswith(k)), None
+        )
+        if note:
+            row["note"] = note
         rows.append(row)
     return rows
 
@@ -219,6 +227,11 @@ def run_once(args: argparse.Namespace, k: int, goals: list[Goal], boxes: list) -
     log = args.out / f"run{k}_launch.log"
     injector_stats = (args.out / f"run{k}_injector.json").resolve()
     launch = Proc(launch_cmd(args, seed, injector_stats), log)
+    clock_json = args.out / f"run{k}_clock.json"
+    probe = Proc(
+        [sys.executable, "-m", "amr_bench.clock_probe", str(clock_json)],
+        args.out / f"run{k}_clock_probe.log",
+    )
     rclpy.init()
     node = rclpy.create_node(
         "amr_nav_scenario", parameter_overrides=[Parameter("use_sim_time", value=True)]
@@ -273,7 +286,10 @@ def run_once(args: argparse.Namespace, k: int, goals: list[Goal], boxes: list) -
             )
         node.destroy_node()
         rclpy.try_shutdown()
+        probe.stop()  # before the launch, so the shutdown is not in its numbers
         launch.stop()
+        if clock_json.exists():
+            result["clock_delivery"] = json.loads(clock_json.read_text(encoding="utf-8"))
         result["launch_problems"], result["shutdown_crashes"] = launch_problems(log)
         if args.drive == "can":
             result["ecu"] = ecu_summaries(log)
