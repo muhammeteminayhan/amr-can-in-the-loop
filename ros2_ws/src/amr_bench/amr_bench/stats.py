@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
+from fractions import Fraction
 
 
 def percentile(sorted_values: Sequence[float], q: float) -> float:
@@ -17,8 +18,13 @@ def percentile(sorted_values: Sequence[float], q: float) -> float:
         raise ValueError("no samples")
     if not 0.0 <= q <= 100.0:
         raise ValueError(f"percentile {q} outside [0, 100]")
-    rank = max(1, math.ceil(q / 100.0 * len(sorted_values)))
-    return float(sorted_values[rank - 1])
+    return float(sorted_values[nearest_rank(q, len(sorted_values)) - 1])
+
+
+def nearest_rank(q: float, n: int) -> int:
+    """1-based rank ceil(q/100 * n), computed exactly: in floating point 99.9 / 100 * 2000
+    is 1998.0000000000002, which would pick the next sample."""
+    return max(1, math.ceil(Fraction(str(q)) * n / 100))
 
 
 @dataclass(frozen=True)

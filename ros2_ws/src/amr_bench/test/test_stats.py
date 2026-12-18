@@ -25,3 +25,10 @@ def test_summary():
     assert s.mean == pytest.approx(2.0)
     assert s.sd == pytest.approx(1.0)
     assert summarize([5.0]).sd == 0.0
+
+
+def test_nearest_rank_is_exact():
+    # 99.9 / 100 * 2000 is 1998.0000000000002 in floating point
+    values = list(range(1, 2001))
+    assert percentile(values, 99.9) == 1998.0
+    assert percentile(list(range(1, 1001)), 99.9) == 999.0
