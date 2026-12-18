@@ -1,7 +1,18 @@
-"""Gazebo (gz mode: gz_ros2_control drives the wheels) + navigation, headless by default.
+"""Gazebo + navigation, headless by default, with either drive:
 
-    ros2 launch amr_navigation sim_nav.launch.py              # map + AMCL + Nav2
-    ros2 launch amr_navigation sim_nav.launch.py slam:=true   # build a map
+    ros2 launch amr_navigation sim_nav.launch.py                    # gz: ideal drive
+    ros2 launch amr_navigation sim_nav.launch.py drive:=can         # CAN in the loop
+    ros2 launch amr_navigation sim_nav.launch.py drive:=can loss:=0.05 seed:=3
+    ros2 launch amr_navigation sim_nav.launch.py slam:=true         # build a map
+
+drive:=gz   gz_ros2_control turns the wheels (the reference "ideal drive").
+drive:=can  diff_drive_controller -> amr_can_hw/CanSystem on vcan0 -> fault_injector
+            (bus model; scenario nominal, loss_1pct or loss_5pct with `seed`) -> vcan1
+            -> ecu_sim_gz (firmware core + motor models, in lockstep with /clock) ->
+            Gazebo wheel joints, and the joint angles back as encoder counts.
+            Needs vcan: sudo bash scripts/vcan_up.sh
+            Real-time knobs as in M4: controller manager SCHED_FIFO 80 on CPU 4, ECU 85
+            on CPU 6, injector 84 on CPU 8 (needs an rtprio limit of 85).
 
 The controllers file is amr_bringup's, with diff_drive_controller's odom TF switched off:
 robot_localization publishes odom -> base_footprint.
@@ -16,6 +27,9 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+LOSS_SCENARIOS = {"0.0": "nominal.yaml", "0.01": "loss_1pct.yaml", "0.05": "loss_5pct.yaml"}
 
 
 def nav_controllers() -> str:
@@ -30,31 +44,82 @@ def nav_controllers() -> str:
     return path
 
 
+def _include(pkg, launch_file, args):
+    path = os.path.join(get_package_share_directory(pkg), "launch", launch_file)
+    return IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(path), launch_arguments=args.items()
+    )
+
+
+def _can_drive(arg, controllers):
+    loss = str(float(arg("loss")))
+    if loss not in LOSS_SCENARIOS:
+        raise RuntimeError(f"loss:={arg('loss')}: one of {sorted(LOSS_SCENARIOS)}")
+    scenario = os.path.join(
+        get_package_share_directory("amr_fault_injector"), "scenarios", LOSS_SCENARIOS[loss]
+    )
+    injector_args = ["--host", "vcan0", "--ecu", "vcan1", "--scenario", scenario]
+    injector_args += ["--seed", arg("seed"), "--rt-prio", "84", "--cpu", "8"]
+    if arg("injector_stats"):
+        injector_args += ["--stats", arg("injector_stats")]
+    ecu_config = os.path.join(get_package_share_directory("amr_ecu_sim"), "config", "ecu_sim.yaml")
+    return [
+        Node(
+            package="amr_fault_injector",
+            executable="fault_injector",
+            arguments=injector_args,
+            output="screen",
+        ),
+        Node(
+            package="amr_ecu_sim",
+            executable="ecu_sim_gz",
+            arguments=["--can", "vcan1", "--config", ecu_config, "--rt-prio", "85", "--cpu", "6"],
+            output="screen",
+        ),
+        _include(
+            "amr_bringup",
+            "control.launch.py",
+            {
+                "hw": "can",
+                "can_interface": "vcan0",
+                "controllers": controllers,
+                "use_sim_time": "true",
+                "update_rate": "100",
+                "thread_priority": "80",
+                "cpu": "4",
+                # Nothing in the controller manager runs before Gazebo's first /clock.
+                "enable_timeout": "60",
+            },
+        ),
+    ]
+
+
 def _setup(context):
     def arg(name):
         return LaunchConfiguration(name).perform(context)
 
-    if arg("drive") != "gz":
-        raise RuntimeError("drive:=can is not wired up yet")
-
-    gz = os.path.join(get_package_share_directory("amr_gazebo"), "launch", "sim_gz.launch.py")
-    nav = os.path.join(get_package_share_directory("amr_navigation"), "launch", "nav.launch.py")
-    return [
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(gz),
-            launch_arguments={
+    drive = arg("drive")
+    controllers = nav_controllers()
+    actions = [
+        _include(
+            "amr_gazebo",
+            "sim_gz.launch.py",
+            {
+                "drive": drive,
                 "headless": arg("headless"),
-                "controllers": nav_controllers(),
+                "controllers": controllers,
                 "x": arg("x"),
                 "y": arg("y"),
                 "yaw": arg("yaw"),
-            }.items(),
-        ),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(nav),
-            launch_arguments={"slam": arg("slam"), "map": arg("map")}.items(),
-        ),
+            },
+        )
     ]
+    if drive == "can":
+        actions += _can_drive(arg, controllers)
+    actions.append(
+        _include("amr_navigation", "nav.launch.py", {"slam": arg("slam"), "map": arg("map")})
+    )
+    return actions
 
 
 def generate_launch_description():
@@ -64,6 +129,7 @@ def generate_launch_description():
             DeclareLaunchArgument("drive", default_value="gz", choices=["gz", "can"]),
             DeclareLaunchArgument("loss", default_value="0.0", description="CAN frame loss"),
             DeclareLaunchArgument("seed", default_value="1", description="loss seed"),
+            DeclareLaunchArgument("injector_stats", default_value="", description="JSON path"),
             DeclareLaunchArgument("headless", default_value="true"),
             DeclareLaunchArgument("slam", default_value="false"),
             DeclareLaunchArgument("map", default_value=os.path.join(share, "maps", "ward.yaml")),

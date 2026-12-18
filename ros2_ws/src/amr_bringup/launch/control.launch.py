@@ -6,6 +6,10 @@ hw:=can   amr_can_hw/CanSystem on `can_interface` (ECU and bridge started elsewh
           (retrying), then the controllers are spawned, including ecu_status_broadcaster
           (ECU health on /diagnostics).
 
+use_sim_time:=true (Gazebo, M6) puts robot_state_publisher, the controller manager and
+its controllers on /clock, so odometry is stamped in sim time. The CAN hardware itself
+keeps the steady clock (it ignores ros2_control's time argument).
+
 Timing knobs (M4): update_rate, thread_priority (SCHED_FIFO, needs an rtprio limit),
 lock_memory, cpu (taskset CPU list for the controller manager process), and
 loop_probe_csv (spawns the loop_probe controller and writes its samples there).
@@ -37,6 +41,7 @@ def _setup(context):
         return LaunchConfiguration(name).perform(context)
 
     hw = arg("hw")
+    sim_time = {"use_sim_time": arg("use_sim_time").lower() == "true"}
     xacro_file = PathJoinSubstitution(
         [FindPackageShare("amr_description"), "urdf", "amr.urdf.xacro"]
     )
@@ -55,7 +60,7 @@ def _setup(context):
     rsp = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
-        parameters=[{"robot_description": robot_description}],
+        parameters=[{"robot_description": robot_description}, sim_time],
         output="screen",
     )
     # The overrides must be node-specific: rclcpp applies "/**" entries (what launch
@@ -70,7 +75,8 @@ def _setup(context):
             f"    lock_memory: {'true' if arg('lock_memory').lower() == 'true' else 'false'}\n"
         )
     cpu = arg("cpu")
-    cm_params = [{"robot_description": robot_description}, arg("controllers")]
+    # A dict is written as "/**": it reaches the controllers loaded into this process too.
+    cm_params = [{"robot_description": robot_description}, sim_time, arg("controllers")]
     if hw == "can":
         cm_params.append(
             PathJoinSubstitution([FindPackageShare("amr_bringup"), "config", "can_hardware.yaml"])
@@ -140,6 +146,7 @@ def generate_launch_description():
                     [FindPackageShare("amr_bringup"), "config", "controllers.yaml"]
                 ),
             ),
+            DeclareLaunchArgument("use_sim_time", default_value="false"),
             DeclareLaunchArgument("update_rate", default_value="100"),
             DeclareLaunchArgument("thread_priority", default_value="50"),
             DeclareLaunchArgument("lock_memory", default_value="false"),

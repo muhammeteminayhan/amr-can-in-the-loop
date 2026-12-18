@@ -1,22 +1,55 @@
 <?xml version="1.0"?>
 <!-- The AMR in Gazebo Fortress: the simulator-free description from amr_description,
-     the ros2_control block with gz_ros2_control (the "ideal drive" reference), wheel and
-     caster friction, the 2D LiDAR and the IMU. Everything Fortress-specific stays here. -->
+     the drive, wheel and caster friction, the 2D LiDAR and the IMU. Everything
+     Fortress-specific stays here.
+       drive:=gz   ros2_control with gz_ros2_control (the "ideal drive" reference)
+       drive:=can  no ros2_control in Gazebo: the ECU simulator (amr_ecu_sim/ecu_sim_gz)
+                   commands each wheel joint's speed and reads its angle back, through
+                   ros_gz_bridge; ros2_control runs outside with the CAN hardware. -->
 <robot name="amr" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:arg name="controllers" default=""/>
+  <xacro:arg name="drive" default="gz"/>
 
   <xacro:include filename="$(find amr_description)/urdf/amr_core.xacro"/>
   <xacro:include filename="$(find amr_description)/urdf/amr_ros2_control.xacro"/>
 
   <xacro:amr_core/>
-  <xacro:amr_ros2_control hw="gz"/>
 
-  <gazebo>
-    <plugin filename="libgz_ros2_control-system.so"
-            name="gz_ros2_control::GazeboSimROS2ControlPlugin">
-      <parameters>$(arg controllers)</parameters>
-    </plugin>
-  </gazebo>
+  <xacro:if value="${'$(arg drive)' == 'gz'}">
+    <xacro:amr_ros2_control hw="gz"/>
+    <gazebo>
+      <plugin filename="libgz_ros2_control-system.so"
+              name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(arg controllers)</parameters>
+      </plugin>
+    </gazebo>
+  </xacro:if>
+
+  <xacro:if value="${'$(arg drive)' == 'can'}">
+    <xacro:macro name="ecu_driven_wheel" params="side">
+      <gazebo>
+        <!-- Velocity mode (no use_force_commands): the joint turns at the commanded
+             speed, which is the ECU's motor model output. -->
+        <plugin filename="ignition-gazebo-joint-controller-system"
+                name="ignition::gazebo::systems::JointController">
+          <joint_name>${side}_wheel_joint</joint_name>
+          <topic>/amr/${side}_wheel/cmd_vel</topic>
+          <initial_velocity>0.0</initial_velocity>
+        </plugin>
+      </gazebo>
+    </xacro:macro>
+    <xacro:ecu_driven_wheel side="left"/>
+    <xacro:ecu_driven_wheel side="right"/>
+    <gazebo>
+      <!-- Every physics step (1 kHz sim time): the angles the ECU's encoders read. -->
+      <plugin filename="ignition-gazebo-joint-state-publisher-system"
+              name="ignition::gazebo::systems::JointStatePublisher">
+        <joint_name>left_wheel_joint</joint_name>
+        <joint_name>right_wheel_joint</joint_name>
+        <topic>/amr/wheel_joint_state</topic>
+      </plugin>
+    </gazebo>
+  </xacro:if>
 
   <!-- Drive wheels grip; casters are frictionless spheres (stand-ins for swivel casters). -->
   <xacro:macro name="wheel_surface" params="link">

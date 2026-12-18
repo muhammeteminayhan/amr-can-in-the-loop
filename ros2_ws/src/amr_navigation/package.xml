@@ -14,6 +14,8 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <exec_depend>amr_bringup</exec_depend>
+  <exec_depend>amr_ecu_sim</exec_depend>
+  <exec_depend>amr_fault_injector</exec_depend>
   <exec_depend>amr_gazebo</exec_depend>
   <exec_depend>amr_safety</exec_depend>
   <exec_depend>launch_ros</exec_depend>

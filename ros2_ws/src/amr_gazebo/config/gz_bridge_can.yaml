@@ -1,0 +1,17 @@
+# ros_gz_bridge entries added in can mode (drive:=can), on top of gz_bridge.yaml:
+# amr_ecu_sim/ecu_sim_gz commands each wheel joint and reads the joint angles back.
+- ros_topic_name: /amr/left_wheel/cmd_vel
+  gz_topic_name: /amr/left_wheel/cmd_vel
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: ignition.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /amr/right_wheel/cmd_vel
+  gz_topic_name: /amr/right_wheel/cmd_vel
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: ignition.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /amr/wheel_joint_state
+  gz_topic_name: /amr/wheel_joint_state
+  ros_type_name: sensor_msgs/msg/JointState
+  gz_type_name: ignition.msgs.Model
+  direction: GZ_TO_ROS

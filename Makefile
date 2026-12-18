@@ -60,7 +60,7 @@ sim:
 	$(X) ros2 launch amr_gazebo sim_gz.launch.py $(ARGS)
 
 sim-can:
-	$(X) ros2 launch amr_bringup sim_can.launch.py $(ARGS)
+	$(X) ros2 launch amr_navigation sim_nav.launch.py drive:=can $(ARGS)
 
 bench:
 	$(X) python3 -m amr_bench.run_all $(ARGS)
