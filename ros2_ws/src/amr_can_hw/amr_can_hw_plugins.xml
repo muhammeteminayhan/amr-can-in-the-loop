@@ -1,0 +1,6 @@
+<library path="amr_can_hw">
+  <class name="amr_can_hw/CanSystem" type="amr::can_hw::CanSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>Differential drive over SocketCAN to the amr_ecu_core motor ECU.</description>
+  </class>
+</library>
