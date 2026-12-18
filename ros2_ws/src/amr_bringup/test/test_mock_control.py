@@ -146,7 +146,9 @@ class TestMockControl(unittest.TestCase):
         with open(PROBE_CSV) as f:
             lines = f.read().splitlines()
         self.assertTrue(lines[0].startswith("# loop_probe"), lines[0])
-        self.assertIn("update_rate_hz=100", lines[0])
+        # The controller's own update_rate parameter: 0 = every controller-manager cycle.
+        # The controller manager's rate (100 Hz) is checked by the mean period below.
+        self.assertIn("update_rate_hz=0", lines[0])
         self.assertEqual(lines[1], "mono_ns,cm_time_ns,period_ns")
         mono = [int(line.split(",")[0]) for line in lines[2:]]
         self.assertGreater(len(mono), 150, "2 s at 100 Hz")

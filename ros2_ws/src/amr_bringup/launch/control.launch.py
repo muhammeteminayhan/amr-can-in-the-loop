@@ -94,6 +94,9 @@ def _setup(context):
             f.write(f'loop_probe:\n  ros__parameters:\n    output_csv: "{probe_csv}"\n')
         drive.append(_spawner("loop_probe", ["--param-file", param_file]))
 
+    if hw == "can":
+        drive.append(_spawner("ecu_status_broadcaster"))
+    # Built after the list is complete: the event handler copies the action list.
     after_jsb = RegisterEventHandler(OnProcessExit(target_action=jsb, on_exit=drive))
     if hw != "can":
         return [rsp, cm, jsb, after_jsb]
@@ -101,7 +104,6 @@ def _setup(context):
     # can: the hardware starts unconfigured. drive_enable configures and activates it
     # (retrying); only then do its interfaces exist for the broadcasters and the drive
     # controller.
-    drive.append(_spawner("ecu_status_broadcaster"))
     enable = Node(
         package="amr_bringup",
         executable="drive_enable",
