@@ -422,8 +422,8 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
             " response mostly reflects the phase between the two loops (p50 differs from cell to"
             " cell for that reason); p99 and max show the scheduling hiccups.",
             "",
-            "| Cell | Command latency p50 / p99 / max (µs) | ECU response p50 / p99 / max (µs)"
-            " | WHEEL_CMD period p99 / max (µs) | Bus load mean / max (%) | E2E failures"
+            "| Cell | Command latency p50 / p99 / max (µs), steps"
+            " | ECU response p50 / p99 / max (µs) | WHEEL_CMD period p99 / max (µs) | Bus load mean / max (%) | E2E failures"
             " | Sequence gaps | ECU sim overruns / max late (µs), whole run |",
             "|---|---|---|---|---|---|---|---|",
         ]
@@ -437,7 +437,11 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
             es = r.get("ecu_sim")
             lines.append(
                 f"| {c.name} | "
-                + (f"{_fmt(cl['p50'])} / {_fmt(cl['p99'])} / {_fmt(cl['max'])}" if cl else "-")
+                + (
+                    f"{_fmt(cl['p50'])} / {_fmt(cl['p99'])} / {_fmt(cl['max'])}, {cl['n']}"
+                    if cl
+                    else "-"
+                )
                 + " | "
                 + (f"{_fmt(er['p50'])} / {_fmt(er['p99'])} / {_fmt(er['max'])}" if er else "-")
                 + " | "
@@ -623,9 +627,14 @@ def write_outputs(cells: list[Cell], results: dict[str, dict], meta: dict, args)
     png = args.out.with_name(args.out.name + "_period_hist.png")
     git = meta.get("git", {})
     dirty = " (dirty tree)" if git.get("dirty") else ""
+    orig = meta.get("extra", {}).get("reanalysis_of")
+    measured = ""
+    if orig:
+        sha = ((orig.get("git") or {}).get("commit") or "unknown")[:12]
+        measured = f"measured at commit {sha} · {orig.get('timestamp_utc')} · recomputed at "
     footer = (
-        f"commit {(git.get('commit') or 'unknown')[:12]}{dirty} · {meta['timestamp_utc']}"
-        f" · command, setup and tables: {out_md.name}"
+        f"{measured}commit {(git.get('commit') or 'unknown')[:12]}{dirty} ·"
+        f" {meta['timestamp_utc']} · command, setup and tables: {out_md.name}"
     )
     has_fig = figure(cells, results, png, footer)
     text = render(cells, results, meta, png.name if has_fig else None)
