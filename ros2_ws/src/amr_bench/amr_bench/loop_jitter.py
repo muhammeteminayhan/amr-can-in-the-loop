@@ -51,14 +51,26 @@ def read_probe_csv(path: Path) -> ProbeRun:
     return ProbeRun(update_rate_hz=rate, dropped=int(meta.get("dropped", 0)), mono_ns=mono)
 
 
-def analyze(run: ProbeRun, warmup_s: float = 1.0) -> dict[str, Any]:
-    """Statistics in microseconds; the first warmup_s seconds are discarded."""
+def after_warmup(run: ProbeRun, warmup_s: float) -> list[int]:
     if len(run.mono_ns) < 3:
         raise ValueError("fewer than 3 samples")
     t0 = run.mono_ns[0]
     t = [x for x in run.mono_ns if (x - t0) >= warmup_s * 1e9]
     if len(t) < 3:
         raise ValueError("fewer than 3 samples after the warm-up")
+    return t
+
+
+def period_deviation_us(run: ProbeRun, warmup_s: float = 1.0) -> list[float]:
+    """Period minus the nominal period, per cycle (us)."""
+    nominal_us = 1e6 / run.update_rate_hz
+    t = after_warmup(run, warmup_s)
+    return [(b - a) / 1e3 - nominal_us for a, b in pairwise(t)]
+
+
+def analyze(run: ProbeRun, warmup_s: float = 1.0) -> dict[str, Any]:
+    """Statistics in microseconds; the first warmup_s seconds are discarded."""
+    t = after_warmup(run, warmup_s)
     nominal_ns = 1e9 / run.update_rate_hz
     periods_us = [(b - a) / 1e3 for a, b in pairwise(t)]
     offsets = [x - k * nominal_ns for k, x in enumerate(t)]

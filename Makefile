@@ -14,7 +14,7 @@ TEST_SEL := $(if $(PKGS),--packages-select $(PKGS),)
 CPP_DIRS := $(WS)/src
 PY_DIRS  := $(WS)/src scripts
 
-.PHONY: help ascii build test test-vcan lint format tidy codegen deps-check sim sim-can bench clean distclean du
+.PHONY: help ascii build test test-vcan lint format tidy codegen deps-check sim sim-can bench clean distclean du bench-m4
 
 help:
 	@echo "make build | test | test-vcan | lint | format | codegen | deps-check | sim | sim-can | bench | clean | du"
@@ -62,6 +62,10 @@ sim-can:
 
 bench:
 	$(X) python3 -m amr_bench.run_all $(ARGS)
+
+# M4 timing matrix, e.g. make bench-m4 ARGS='--hw can --capture --out results/m4_can'
+bench-m4:
+	$(X) python3 -m amr_bench.run_m4 $(ARGS)
 
 clean:
 	rm -rf $(WS)/build $(WS)/install $(WS)/log
