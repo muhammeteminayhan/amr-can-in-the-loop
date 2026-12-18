@@ -16,6 +16,10 @@
   <depend>amr_can_io</depend>
   <depend>amr_ecu_core</depend>
   <depend>yaml_cpp_vendor</depend>
+  <depend>rclcpp</depend>
+  <depend>rosgraph_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
 
