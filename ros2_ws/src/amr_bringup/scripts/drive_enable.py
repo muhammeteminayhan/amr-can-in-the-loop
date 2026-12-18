@@ -63,7 +63,12 @@ def main(argv=None):
         attempt = 0
         while time.monotonic() < deadline:
             state = component_state(node, lister, args.component, timeout=5.0)
-            label = state.label if state is not None else "unknown"
+            if state is None:
+                # No answer yet: under use_sim_time the controller manager serves nothing
+                # until /clock runs (Gazebo still loading). Not a reason to give up.
+                node.get_logger().info(f"{cm} not answering yet, waiting")
+                continue
+            label = state.label
             if label == "active":
                 node.get_logger().info(f"'{args.component}' active ({attempt} requests)")
                 ok = True
@@ -71,7 +76,7 @@ def main(argv=None):
             target = steps.get(label)
             if target is None:
                 node.get_logger().error(f"'{args.component}' is '{label}': cannot enable")
-                break
+                return 1
             attempt += 1
             req = SetHardwareComponentState.Request(name=args.component, target_state=target)
             res = call(node, setter, req, timeout=5.0)
