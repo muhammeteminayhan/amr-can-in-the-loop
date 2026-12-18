@@ -1,0 +1,6 @@
+# No faults: only the bus model (500 kbit/s, arbitration). Baseline for latency.
+name: nominal
+seed: 1
+bitrate: 500000
+bus_model: true
+faults: []

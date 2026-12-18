@@ -1,0 +1,6 @@
+# EMI burst: every host -> ECU frame has one flipped bit between 2.0 and 2.5 s.
+# Expected: CRC errors at the ECU, E2E error-rate FAULT, controlled stop.
+name: corrupt_burst
+seed: 1
+faults:
+  - {type: corrupt, direction: host_to_ecu, probability: 1.0, start_s: 2.0, end_s: 2.5}

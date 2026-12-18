@@ -1,0 +1,5 @@
+# 1 % independent frame loss in both directions (noisy but healthy bus).
+name: loss_1pct
+seed: 1
+faults:
+  - {type: drop, direction: both, probability: 0.01}

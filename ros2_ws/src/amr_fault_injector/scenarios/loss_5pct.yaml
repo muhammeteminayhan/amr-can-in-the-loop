@@ -1,0 +1,5 @@
+# 5 % independent frame loss in both directions: the M6 "can + 5 % loss" condition.
+name: loss_5pct
+seed: 1
+faults:
+  - {type: drop, direction: both, probability: 0.05}

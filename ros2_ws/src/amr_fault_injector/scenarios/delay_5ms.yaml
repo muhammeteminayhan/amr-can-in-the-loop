@@ -1,0 +1,5 @@
+# Every frame delayed 5 ms +- 2 ms (a slow gateway). Jitter can reorder frames.
+name: delay_5ms
+seed: 1
+faults:
+  - {type: delay, direction: both, delay_ms: 5.0, jitter_ms: 2.0}

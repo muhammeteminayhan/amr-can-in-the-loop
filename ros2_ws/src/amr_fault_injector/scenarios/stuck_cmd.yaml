@@ -1,0 +1,6 @@
+# Host software hangs but its CAN controller keeps repeating the last WHEEL_CMD from
+# 2.0 s (stale data, same counter). Expected: ECU flags repeats, command timeout.
+name: stuck_cmd
+seed: 1
+faults:
+  - {type: stuck, direction: host_to_ecu, ids: [0x100], start_s: 2.0}

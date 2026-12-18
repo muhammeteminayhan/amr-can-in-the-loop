@@ -1,0 +1,6 @@
+# Connector pulled at the ECU from 2.0 s to 3.0 s: nothing passes either way.
+# Expected: ECU command timeout (FAULT, stop); host link timeout (read() ERROR).
+name: cable_cut
+seed: 1
+faults:
+  - {type: cut, direction: both, start_s: 2.0, end_s: 3.0}

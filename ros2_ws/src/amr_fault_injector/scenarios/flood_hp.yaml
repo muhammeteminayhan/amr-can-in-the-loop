@@ -1,0 +1,7 @@
+# Babbling node: ID 0x001 (outranks everything but nothing else) at 10 kHz from
+# 2.0 s, more than the bus can carry (8-byte frame ~ 270 us at 500 kbit/s).
+# Expected: lower-priority traffic starves, ECU command timeout, FAULT.
+name: flood_hp
+seed: 1
+faults:
+  - {type: flood, flood_id: 0x001, rate_hz: 10000, dlc: 8, start_s: 2.0}

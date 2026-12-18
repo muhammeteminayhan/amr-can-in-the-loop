@@ -1,0 +1,5 @@
+# ECU transmitter dead from 2.0 s (it still receives): host link timeout only.
+name: ecu_silent
+seed: 1
+faults:
+  - {type: cut, direction: ecu_to_host, start_s: 2.0}

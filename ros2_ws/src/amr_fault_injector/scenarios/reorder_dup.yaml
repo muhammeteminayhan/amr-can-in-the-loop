@@ -1,0 +1,7 @@
+# Misbehaving gateway: 2 % of frames duplicated, 2 % swapped with the next one.
+# Expected: E2E flags repeats / sequence errors; no fault at this rate.
+name: reorder_dup
+seed: 1
+faults:
+  - {type: duplicate, direction: both, probability: 0.02}
+  - {type: reorder, direction: both, probability: 0.02}

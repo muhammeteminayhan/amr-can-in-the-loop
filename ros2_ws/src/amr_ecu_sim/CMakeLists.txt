@@ -44,5 +44,5 @@ if(BUILD_TESTING)
 endif()
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
-ament_export_dependencies(amr_ecu_core yaml_cpp_vendor yaml-cpp)
+ament_export_dependencies(amr_ecu_core amr_can_io yaml_cpp_vendor yaml-cpp)
 ament_package()

@@ -1,0 +1,7 @@
+# Heavy but survivable load: ID 0x001 at 1.8 kHz from 2.0 s (the flood alone takes
+# ~47 % of the bus: 8 zero bytes stuff to 130 bits = 260 us at 500 kbit/s).
+# Expected: higher latency, no fault.
+name: flood_50pct
+seed: 1
+faults:
+  - {type: flood, flood_id: 0x001, rate_hz: 1800, dlc: 8, start_s: 2.0}

@@ -3,14 +3,14 @@
 #include <cmath>
 
 #include "amr_can_hw/drive_client.hpp"
-#include "sim_ecu.hpp"
+#include "amr_ecu_sim/sim_ecu.hpp"
 
 using amr::can::EcuState;
 using amr::can::HostState;
 using amr::can::ModeRequest;
 using amr::can_hw::DriveClient;
 using amr::can_hw::DriveClientConfig;
-using amr::can_hw::test::SimEcu;
+using amr::ecu_sim::SimEcu;
 
 namespace {
 struct Pair {

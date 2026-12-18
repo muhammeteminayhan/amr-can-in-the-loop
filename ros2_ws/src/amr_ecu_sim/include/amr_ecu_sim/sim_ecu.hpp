@@ -1,14 +1,16 @@
-// The real firmware core and motor model on a simulated clock, on an in-memory bus:
-// host-side code can be tested against it deterministically, without vcan or ROS.
+// Test harness: the real firmware core and motor model on a simulated clock, attached
+// to an in-memory bus. Host-side code (amr_can_hw, fault injector, safety) is tested
+// against it deterministically, without vcan or ROS. Header-only; link amr_can_io.
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 #include "amr_can_io/memory_bus.hpp"
 #include "amr_ecu_core/ecu.hpp"
 #include "amr_ecu_sim/linux_hal.hpp"
 
-namespace amr::can_hw::test {
+namespace amr::ecu_sim {
 
 class SimClock final : public ecu::Clock {
 public:
@@ -22,9 +24,9 @@ struct SimEcu {
         ep(bus.add_endpoint()),
         ecu(cfg, ecu::Hal{clock, drive, drive, ep}) {}
 
-  static std::array<ecu_sim::MotorParams, 2> default_motors() {
-    ecu_sim::MotorParams p;
-    std::array<ecu_sim::MotorParams, 2> m{p, p};
+  static std::array<MotorParams, 2> default_motors() {
+    MotorParams p;
+    std::array<MotorParams, 2> m{p, p};
     m[1].gain_scale = 0.97;
     return m;
   }
@@ -39,10 +41,10 @@ struct SimEcu {
   }
 
   SimClock clock;
-  ecu_sim::SimDrive drive;
+  SimDrive drive;
   can::MemoryBus::Endpoint& ep;
   ecu::Ecu ecu;
   bool running{true};
 };
 
-}  // namespace amr::can_hw::test
+}  // namespace amr::ecu_sim

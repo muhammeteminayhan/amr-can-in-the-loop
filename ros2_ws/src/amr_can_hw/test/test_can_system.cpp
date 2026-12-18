@@ -9,16 +9,16 @@
 #include <vector>
 
 #include "amr_can_hw/can_system.hpp"
+#include "amr_ecu_sim/sim_ecu.hpp"
 #include "hardware_interface/component_parser.hpp"
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "lifecycle_msgs/msg/state.hpp"
 #include "pluginlib/class_loader.hpp"
-#include "sim_ecu.hpp"
 
 using amr::can::EcuState;
 using amr::can_hw::CanSystem;
 using amr::can_hw::ErrorReason;
-using amr::can_hw::test::SimEcu;
+using amr::ecu_sim::SimEcu;
 using hardware_interface::return_type;
 using CR = amr::can_hw::CallbackReturn;
 
