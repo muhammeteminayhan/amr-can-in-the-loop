@@ -10,18 +10,18 @@ Resume here in a new session. Newest entry first.
 | M1 Robot + gz mode | done: `amr_gazebo` (Fortress ward world, gz_ros2_control, LiDAR, IMU), headless launch test, docs/m1_sim.md (TF tree, `ros2 control` lists) |
 | M2 Protocol + ECU | done except the recorded candump fixture (can-utils + vcan now available) |
 | M3 Hardware interface | done: lifecycle tests on simulated time + vcan e2e launch test (cmd ↔ odom) passing |
-| M4 Timing | tooling done (`make bench-m4`); mock run validated the pipeline; full matrix not run yet (see Blockers) |
+| M4 Timing | done except the cyclictest baseline: results/m4_loop_mock.md and results/m4_can.md (3 rates × FIFO × stress, 60 s cells, histograms, metadata) |
 | M5 Safety + fault injection | done on simulated time: docs/FMEA.md, `amr_fmea_tests` (F0–F10, E1–E6), results/fmea_sim.md; vcan false-trip run pending |
 | M6 Navigation, CAN in the loop | not started |
 | M7 Packaging | not started |
 
 ## Blockers (need the user)
 
-- SCHED_FIFO: `ulimit -r` is still 0 in this session (limits.d entry exists; needs a new
-  login session, or `sudo prlimit --pid <shell pid> --rtprio=90:90` on a shell that then
-  runs `make bench-m4`).
-- M4 measurements need an idle machine (~15–20 min for the non-FIFO matrix, about as much
-  again for FIFO): agree a time with the user first.
+- SCHED_FIFO is only available in a shell where the user ran
+  `sudo prlimit --pid $$ --rtprio=90:90` (Terminal tab 0 on 2026-12-18) or after a new
+  login session (limits.d entry exists). Claude's own shell has `ulimit -r` 0: FIFO runs
+  (cyclictest, M5 false-trip run with an RT ECU) must be started from such a shell.
+- Long measurements need an idle machine: agree a time with the user first.
 
 ## What works now
 
@@ -35,16 +35,33 @@ Resume here in a new session. Newest entry first.
 
 ## Next steps
 
-1. M4: run `make bench-m4 ARGS='--hw mock --out results/m4_loop_mock'` and
-   `ARGS='--hw can --capture --out results/m4_can'` on an idle machine (FIFO off), then the
-   FIFO cells after the rtprio limit applies; cyclictest baseline (`rt-tests` installed).
+1. M4: cyclictest baseline on CPUs 4 and 6 (`rt-tests` installed; parser/runner not yet
+   written), from a shell with the rtprio limit.
 2. M2: record a candump fixture from the ECU sim on vcan (`amr_can_protocol/test/fixtures`).
-3. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run.
+3. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run. M4
+   showed a non-RT ECU sim can stall 104 ms under stress-ng and trip the 100 ms link
+   timeout: run with the ECU sim at FIFO, and report the SCHED_OTHER case separately.
 4. M6: twist_mux + Collision Monitor + safety_supervisor chain, Nav2 in the ward world,
    gz / can / can + 5 % loss.
 5. M7: README.
 
 ## Log
+
+### 2026-12-18 — session 1, midday (user present)
+- M4 matrices run by the user from the rtprio shell (`make bench-m4`, 2 × 12 cells × 60 s,
+  commit 7c86147). All 24 cells ok; FIFO granted in every FIFO cell (checked in /proc).
+- Command-latency probe fixed before the run: a fixed 0.5 s step period phase-locked to the
+  10 ms loop (every step ~1 ms); steps before DDS discovery measured the start of motion;
+  SIGINT invalidated the rclpy context before steps.csv was written.
+- Analysis fixed after the run, tables recomputed from the raw files (`run_m4 --reanalyze`,
+  the metadata keeps the measuring run): the bus statistics included start-up and shutdown
+  (11–19 ms WHEEL_CMD "periods" from the enable sequence).
+- Finding: can_250hz_fifo-off_stress-on tripped. The ECU sim (SCHED_OTHER) stalled 104 ms
+  under stress-ng; the host's 100 ms link timeout fired, the hardware interface went to its
+  error state and stopped transmitting (designed fail-safe, no automatic recovery). Now
+  detected from the launch log and reported in the tables.
+- Unexplained, not tested: with FIFO, stress-on cells have lower jitter than stress-off
+  ones (hypothesis: powersave governor / idle states; changing them needs root).
 
 ### 2026-12-18 — session 1, morning (user present)
 - Sudo step done by the user (all packages, vcan0/vcan1, limits.d). `gh auth login` done.

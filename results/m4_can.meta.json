@@ -1,0 +1,1749 @@
+{
+  "command": "python3 -m amr_bench.run_m4 --reanalyze --out results/m4_can --repo .",
+  "configs": {
+    "ros2_ws/src/amr_bringup/config/can_hardware.yaml": "ee6af29129b991af225827b55056ea1dc451050dcb07891f882bf142343d94c1",
+    "ros2_ws/src/amr_bringup/config/controllers.yaml": "96ae938e0629910808ae0d520799632a35d41c7af546494b837616a9a287da8c",
+    "ros2_ws/src/amr_ecu_sim/config/ecu_sim.yaml": "068498d2ce5a365b2fe6b165919aab94efaac9a870954cde1580b1ef18f095fc"
+  },
+  "extra": {
+    "cells": {
+      "can_100hz_fifo-off_stress-off": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 5.5998,
+              "mean": 5.307600000000001,
+              "windows": 58
+            },
+            "duration_s": 58.450042963027954,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 2044.9161529541016,
+              "mean": 89.78103066078,
+              "min": 11.205673217773438,
+              "n": 5846,
+              "p50": 86.78436279296875,
+              "p90": 102.04315185546875,
+              "p99": 164.031982421875,
+              "p999": 1008.9874267578125,
+              "sd": 83.59612139361423
+            },
+            "frames": 15058,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 13612.031936645508,
+              "mean": 9999.995235707436,
+              "min": 6408.929824829102,
+              "n": 5845,
+              "p50": 9999.990463256836,
+              "p90": 10038.137435913086,
+              "p99": 10074.853897094727,
+              "p999": 10847.806930541992,
+              "sd": 119.50291927393894
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797585600.2680697,
+          1797585658.7280512
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 10287.284851074219,
+            "mean": 4870.398989263571,
+            "min": 393.3906555175781,
+            "n": 106,
+            "p50": 4955.053329467773,
+            "p90": 8326.76887512207,
+            "p99": 10260.820388793945,
+            "p999": 10287.284851074219,
+            "sd": 2512.848419418871
+          },
+          "skipped": 0,
+          "steps": 106
+        },
+        "ecu_sim": {
+          "cmd": 6187,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 3512.1,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 7241,
+          "rx_budget_hits": 0,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 62832,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=0 ecu_cpu:=6 update_rate:=100 thread_priority:=0 loop_probe_csv:=results/raw/m4_can/can_100hz_fifo-off_stress-off/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 3615.992,
+            "mean": 30.06623588778652,
+            "min": 0.010000000000218279,
+            "n": 5846,
+            "p50": 19.865999999999985,
+            "p90": 53.45499999999993,
+            "p99": 84.60699999999997,
+            "p999": 2645.7709999999997,
+            "sd": 115.60807050613523
+          },
+          "cycles": 5846,
+          "dropped": 0,
+          "duration_s": 58.459934719,
+          "lateness_us": {
+            "max": 3684.645,
+            "mean": 86.09684265435266,
+            "min": 0.0,
+            "n": 5847,
+            "p50": 77.638,
+            "p90": 109.859,
+            "p99": 145.58,
+            "p999": 908.532,
+            "sd": 83.19119604096238
+          },
+          "nominal_period_us": 10000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 13615.992,
+            "mean": 9999.988833219295,
+            "min": 6400.204,
+            "n": 5846,
+            "p50": 9999.805,
+            "p90": 10037.918,
+            "p99": 10074.139,
+            "p999": 10848.766,
+            "sd": 119.45442243938129
+          },
+          "update_rate_hz": 100.0
+        },
+        "raw_dir": "results/raw/m4_can/can_100hz_fifo-off_stress-off",
+        "sched": {
+          "ecu_sim[56007]": {
+            "cpus_allowed": "6",
+            "rt_threads": [],
+            "threads": 1
+          },
+          "ros2_control_no[56012]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_100hz_fifo-off_stress-on": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 5.4036,
+              "mean": 5.297255172413792,
+              "windows": 58
+            },
+            "duration_s": 58.32085299491882,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 3791.0938262939453,
+              "mean": 840.7655229050198,
+              "min": 5.0067901611328125,
+              "n": 5833,
+              "p50": 851.1543273925781,
+              "p90": 863.0752563476562,
+              "p99": 873.0888366699219,
+              "p999": 910.0437164306641,
+              "sd": 57.27065228843255
+            },
+            "frames": 15008,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 12804.031372070312,
+              "mean": 9999.997944498258,
+              "min": 7164.955139160156,
+              "n": 5832,
+              "p50": 9996.891021728516,
+              "p90": 10046.005249023438,
+              "p99": 10127.067565917969,
+              "p999": 10945.796966552734,
+              "sd": 101.2849053314392
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797585670.2658353,
+          1797585728.5958347
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 10092.496871948242,
+            "mean": 4452.687722665292,
+            "min": 243.90220642089844,
+            "n": 108,
+            "p50": 4288.196563720703,
+            "p90": 8981.22787475586,
+            "p99": 9910.106658935547,
+            "p999": 10092.496871948242,
+            "sd": 2721.000156940697
+          },
+          "skipped": 0,
+          "steps": 108
+        },
+        "ecu_sim": {
+          "cmd": 6433,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 2987.5,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 7554,
+          "rx_budget_hits": 0,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 65735,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=0 ecu_cpu:=6 update_rate:=100 thread_priority:=0 loop_probe_csv:=results/raw/m4_can/can_100hz_fifo-off_stress-on/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 2836.0150000000003,
+            "mean": 28.727897822732736,
+            "min": 0.004000000000814907,
+            "n": 5833,
+            "p50": 20.889999999999418,
+            "p90": 52.63299999999981,
+            "p99": 111.64400000000023,
+            "p999": 1839.92,
+            "sd": 94.12900451842943
+          },
+          "cycles": 5833,
+          "dropped": 0,
+          "duration_s": 58.329984392,
+          "lateness_us": {
+            "max": 2881.049,
+            "mean": 61.56031350702777,
+            "min": 0.0,
+            "n": 5834,
+            "p50": 48.953,
+            "p90": 87.638,
+            "p99": 150.183,
+            "p999": 978.671,
+            "sd": 68.9622846830367
+          },
+          "nominal_period_us": 10000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 12805.834,
+            "mean": 9999.997324189953,
+            "min": 7163.985,
+            "n": 5833,
+            "p50": 9999.24,
+            "p90": 10037.991,
+            "p99": 10104.421,
+            "p999": 10930.936,
+            "sd": 98.41596978527447
+          },
+          "update_rate_hz": 100.0
+        },
+        "raw_dir": "results/raw/m4_can/can_100hz_fifo-off_stress-on",
+        "sched": {
+          "ecu_sim[56200]": {
+            "cpus_allowed": "6",
+            "rt_threads": [],
+            "threads": 1
+          },
+          "ros2_control_no[56205]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_100hz_fifo-on_stress-off": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 5.3758,
+              "mean": 5.296837931034482,
+              "windows": 58
+            },
+            "duration_s": 58.48545789718628,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 532.1502685546875,
+              "mean": 434.4799311105197,
+              "min": 356.91261291503906,
+              "n": 5849,
+              "p50": 438.92860412597656,
+              "p90": 454.90264892578125,
+              "p99": 466.1083221435547,
+              "p999": 494.0032958984375,
+              "sd": 19.617500757973616
+            },
+            "frames": 15078,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 10092.020034790039,
+              "mean": 10000.00134864682,
+              "min": 9899.85466003418,
+              "n": 5848,
+              "p50": 9999.990463256836,
+              "p90": 10033.845901489258,
+              "p99": 10063.886642456055,
+              "p999": 10082.96012878418,
+              "sd": 26.909841487320406
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797585738.825533,
+          1797585797.3155591
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 10052.204132080078,
+            "mean": 5635.254912906223,
+            "min": 794.4107055664062,
+            "n": 108,
+            "p50": 5598.0682373046875,
+            "p90": 9009.599685668945,
+            "p99": 9780.168533325195,
+            "p999": 10052.204132080078,
+            "sd": 2491.152693300844
+          },
+          "skipped": 0,
+          "steps": 108
+        },
+        "ecu_sim": {
+          "cmd": 6492,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 1424.3,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 7653,
+          "rx_budget_hits": 0,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 65706,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=85 ecu_cpu:=6 update_rate:=100 thread_priority:=80 loop_probe_csv:=results/raw/m4_can/can_100hz_fifo-on_stress-off/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 91.34300000000076,
+            "mean": 18.722208753633105,
+            "min": 0.004000000000814907,
+            "n": 5849,
+            "p50": 14.748999999999796,
+            "p90": 40.751000000000204,
+            "p99": 61.52000000000044,
+            "p999": 74.63400000000001,
+            "sd": 14.960816107700548
+          },
+          "cycles": 5849,
+          "dropped": 0,
+          "duration_s": 58.490027945,
+          "lateness_us": {
+            "max": 148.233,
+            "mean": 75.88767128205127,
+            "min": 0.0,
+            "n": 5850,
+            "p50": 72.034,
+            "p90": 104.29,
+            "p99": 121.435,
+            "p999": 131.751,
+            "sd": 17.413613942517653
+          },
+          "nominal_period_us": 10000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 10076.767,
+            "mean": 10000.004777739785,
+            "min": 9908.657,
+            "n": 5849,
+            "p50": 10000.397,
+            "p90": 10030.752,
+            "p99": 10054.528,
+            "p999": 10069.605,
+            "sd": 23.966790252786115
+          },
+          "update_rate_hz": 100.0
+        },
+        "raw_dir": "results/raw/m4_can/can_100hz_fifo-on_stress-off",
+        "sched": {
+          "ecu_sim[56359]": {
+            "cpus_allowed": "6",
+            "rt_threads": [
+              {
+                "last_cpu": 6,
+                "name": "ecu_sim",
+                "policy": "FIFO",
+                "rt_priority": 85,
+                "tid": 56359
+              }
+            ],
+            "threads": 1
+          },
+          "ros2_control_no[56364]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 56390
+              }
+            ],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_100hz_fifo-on_stress-on": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 5.373399999999999,
+              "mean": 5.296227586206896,
+              "windows": 58
+            },
+            "duration_s": 58.15060091018677,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 621.795654296875,
+              "mean": 591.1653438657318,
+              "min": 41.00799560546875,
+              "n": 5816,
+              "p50": 596.0464477539062,
+              "p90": 607.0137023925781,
+              "p99": 614.8815155029297,
+              "p999": 618.9346313476562,
+              "sd": 17.444518770272428
+            },
+            "frames": 14970,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 10560.035705566406,
+              "mean": 10000.002394435945,
+              "min": 9448.051452636719,
+              "n": 5815,
+              "p50": 9999.990463256836,
+              "p90": 10012.149810791016,
+              "p99": 10025.0244140625,
+              "p999": 10038.137435913086,
+              "sd": 14.745128257817445
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797585805.7681072,
+          1797585863.928112
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 10196.685791015625,
+            "mean": 5775.119656714323,
+            "min": 167.36984252929688,
+            "n": 107,
+            "p50": 6288.051605224609,
+            "p90": 9608.745574951172,
+            "p99": 10062.456130981445,
+            "p999": 10196.685791015625,
+            "sd": 2969.375088935335
+          },
+          "skipped": 0,
+          "steps": 107
+        },
+        "ecu_sim": {
+          "cmd": 6154,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 929.5,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 7246,
+          "rx_budget_hits": 0,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 62451,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=85 ecu_cpu:=6 update_rate:=100 thread_priority:=80 loop_probe_csv:=results/raw/m4_can/can_100hz_fifo-on_stress-on/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 558.8979999999992,
+            "mean": 7.55332616918845,
+            "min": 0.004000000000814907,
+            "n": 5816,
+            "p50": 5.941000000000713,
+            "p90": 15.594999999999345,
+            "p99": 27.18499999999949,
+            "p999": 40.875,
+            "sd": 12.017779616286578
+          },
+          "cycles": 5816,
+          "dropped": 0,
+          "duration_s": 58.160012691,
+          "lateness_us": {
+            "max": 580.945,
+            "mean": 24.62907804710332,
+            "min": 0.0,
+            "n": 5817,
+            "p50": 20.457,
+            "p90": 45.794,
+            "p99": 67.554,
+            "p999": 83.947,
+            "sd": 16.136115557601464
+          },
+          "nominal_period_us": 10000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 10558.898,
+            "mean": 10000.002182083907,
+            "min": 9447.693,
+            "n": 5816,
+            "p50": 10000.162,
+            "p90": 10011.136,
+            "p99": 10022.738,
+            "p999": 10037.472,
+            "sd": 14.19470216898072
+          },
+          "update_rate_hz": 100.0
+        },
+        "raw_dir": "results/raw/m4_can/can_100hz_fifo-on_stress-on",
+        "sched": {
+          "ecu_sim[56559]": {
+            "cpus_allowed": "6",
+            "rt_threads": [
+              {
+                "last_cpu": 6,
+                "name": "ecu_sim",
+                "policy": "FIFO",
+                "rt_priority": 85,
+                "tid": 56559
+              }
+            ],
+            "threads": 1
+          },
+          "ros2_control_no[56564]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 56590
+              }
+            ],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_250hz_fifo-off_stress-off": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 11.979800000000001,
+              "mean": 11.786241379310347,
+              "windows": 58
+            },
+            "duration_s": 58.26544499397278,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 3282.0701599121094,
+              "mean": 655.542939170973,
+              "min": 204.0863037109375,
+              "n": 14567,
+              "p50": 648.9753723144531,
+              "p90": 724.0772247314453,
+              "p99": 741.9586181640625,
+              "p999": 752.9258728027344,
+              "sd": 47.80212110108346
+            },
+            "frames": 32566,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 6371.974945068359,
+              "mean": 3999.9987027253255,
+              "min": 1583.099365234375,
+              "n": 14566,
+              "p50": 4000.1869201660156,
+              "p90": 4025.9361267089844,
+              "p99": 4061.9373321533203,
+              "p999": 4108.905792236328,
+              "sd": 43.571826792943696
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797585869.6572688,
+          1797585927.925269
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 4239.320755004883,
+            "mean": 2352.5808459130403,
+            "min": 379.0855407714844,
+            "n": 107,
+            "p50": 2395.8683013916016,
+            "p90": 3864.288330078125,
+            "p99": 4180.908203125,
+            "p999": 4239.320755004883,
+            "sd": 1148.4231278683192
+          },
+          "skipped": 0,
+          "steps": 107
+        },
+        "ecu_sim": {
+          "cmd": 15282,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 2707.8,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 16459,
+          "rx_budget_hits": 1,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 61877,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=0 ecu_cpu:=6 update_rate:=250 thread_priority:=0 loop_probe_csv:=results/raw/m4_can/can_250hz_fifo-off_stress-off/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 2414.864,
+            "mean": 16.897240337749707,
+            "min": 0.0010000000002037268,
+            "n": 14567,
+            "p50": 10.532000000000153,
+            "p90": 41.45899999999983,
+            "p99": 68.03699999999981,
+            "p999": 162.52000000000044,
+            "sd": 39.8897210502369
+          },
+          "cycles": 14567,
+          "dropped": 0,
+          "duration_s": 58.26800622,
+          "lateness_us": {
+            "max": 2462.593,
+            "mean": 91.17000089236684,
+            "min": 0.0,
+            "n": 14568,
+            "p50": 95.234,
+            "p90": 128.505,
+            "p99": 157.24,
+            "p999": 189.881,
+            "sd": 41.96015271036118
+          },
+          "nominal_period_us": 4000.0,
+          "overruns": 1,
+          "period_us": {
+            "max": 6374.343,
+            "mean": 4000.000426992517,
+            "min": 1585.136,
+            "n": 14567,
+            "p50": 4000.289,
+            "p90": 4025.505,
+            "p99": 4061.218,
+            "p999": 4105.732,
+            "sd": 43.32119778933945
+          },
+          "update_rate_hz": 250.0
+        },
+        "raw_dir": "results/raw/m4_can/can_250hz_fifo-off_stress-off",
+        "sched": {
+          "ecu_sim[56717]": {
+            "cpus_allowed": "6",
+            "rt_threads": [],
+            "threads": 1
+          },
+          "ros2_control_no[56722]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_250hz_fifo-off_stress-on": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 11.81,
+              "mean": 11.773933333333332,
+              "windows": 6
+            },
+            "duration_s": 6.903954029083252,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 26,
+            "ecu_response_us": {
+              "max": 433.92181396484375,
+              "mean": 409.3362470713172,
+              "min": 18.835067749023438,
+              "n": 1701,
+              "p50": 415.0867462158203,
+              "p90": 423.9082336425781,
+              "p99": 429.8686981201172,
+              "p999": 433.92181396484375,
+              "sd": 21.41186303972661
+            },
+            "frames": 3832,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 7138.01383972168,
+              "mean": 3999.9681165569214,
+              "min": 872.1351623535156,
+              "n": 1726,
+              "p50": 3999.948501586914,
+              "p90": 4025.9361267089844,
+              "p99": 4070.0435638427734,
+              "p999": 5112.886428833008,
+              "sd": 116.01760488741525
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797585939.9975083,
+          1797585946.901535
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 3425.8365631103516,
+            "mean": 1566.2816854623647,
+            "min": 243.4253692626953,
+            "n": 13,
+            "p50": 1042.3660278320312,
+            "p90": 3425.3597259521484,
+            "p99": 3425.8365631103516,
+            "p999": 3425.8365631103516,
+            "sd": 1208.1339132563048
+          },
+          "skipped": 0,
+          "steps": 13
+        },
+        "ecu_sim": {
+          "cmd": 3179,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 103704.9,
+          "overruns": 1,
+          "repeated": 0,
+          "rx": 3426,
+          "rx_budget_hits": 1,
+          "seq_err": 0,
+          "state": "READY",
+          "steps": 65464,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [
+          {
+            "reason": "ECU link timeout",
+            "t": 1797585946.901535
+          }
+        ],
+        "host_trip_s": 6.904026746749878,
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=0 ecu_cpu:=6 update_rate:=250 thread_priority:=0 loop_probe_csv:=results/raw/m4_can/can_250hz_fifo-off_stress-on/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 3156.605,
+            "mean": 24.31947191165375,
+            "min": 0.0019999999999527063,
+            "n": 14579,
+            "p50": 15.161999999999807,
+            "p90": 40.51299999999992,
+            "p99": 131.29200000000037,
+            "p999": 2108.109,
+            "sd": 101.15480401532261
+          },
+          "cycles": 14579,
+          "dropped": 0,
+          "duration_s": 58.316377585,
+          "lateness_us": {
+            "max": 3190.889,
+            "mean": 50.42724163237311,
+            "min": 0.0,
+            "n": 14580,
+            "p50": 40.013,
+            "p90": 71.717,
+            "p99": 154.619,
+            "p999": 1184.085,
+            "sd": 75.4180840070527
+          },
+          "nominal_period_us": 4000.0,
+          "overruns": 7,
+          "period_us": {
+            "max": 7147.422,
+            "mean": 4000.025899238631,
+            "min": 843.395,
+            "n": 14579,
+            "p50": 3999.868,
+            "p90": 4028.583,
+            "p99": 4092.202,
+            "p999": 5124.717,
+            "sd": 104.03735381641093
+          },
+          "update_rate_hz": 250.0
+        },
+        "raw_dir": "results/raw/m4_can/can_250hz_fifo-off_stress-on",
+        "sched": {
+          "ecu_sim[56906]": {
+            "cpus_allowed": "6",
+            "rt_threads": [],
+            "threads": 1
+          },
+          "ros2_control_no[56911]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_250hz_fifo-on_stress-off": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 11.9794,
+              "mean": 11.789144827586206,
+              "windows": 58
+            },
+            "duration_s": 58.39653301239014,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 571.0124969482422,
+              "mean": 460.0803492820426,
+              "min": 302.7915954589844,
+              "n": 14600,
+              "p50": 461.81678771972656,
+              "p90": 475.88348388671875,
+              "p99": 547.8858947753906,
+              "p999": 560.0452423095703,
+              "sd": 22.510486222900497
+            },
+            "frames": 32643,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 4158.02001953125,
+              "mean": 4000.003766226388,
+              "min": 3829.0023803710938,
+              "n": 14599,
+              "p50": 4000.1869201660156,
+              "p90": 4029.0355682373047,
+              "p99": 4057.168960571289,
+              "p999": 4086.9712829589844,
+              "sd": 23.472817232882743
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797586006.3923326,
+          1797586064.792345
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 4436.016082763672,
+            "mean": 2466.1686685350205,
+            "min": 397.4437713623047,
+            "n": 108,
+            "p50": 2584.218978881836,
+            "p90": 3939.1517639160156,
+            "p99": 4353.523254394531,
+            "p999": 4436.016082763672,
+            "sd": 1166.7475867922712
+          },
+          "skipped": 0,
+          "steps": 108
+        },
+        "ecu_sim": {
+          "cmd": 15425,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 51.6,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 16613,
+          "rx_budget_hits": 1,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 62858,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=85 ecu_cpu:=6 update_rate:=250 thread_priority:=80 loop_probe_csv:=results/raw/m4_can/can_250hz_fifo-on_stress-off/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 170.84299999999985,
+            "mean": 16.687225616438354,
+            "min": 0.0010000000002037268,
+            "n": 14600,
+            "p50": 11.764000000000124,
+            "p90": 40.0659999999998,
+            "p99": 60.95899999999983,
+            "p999": 88.94700000000012,
+            "sd": 15.28593679162526
+          },
+          "cycles": 14600,
+          "dropped": 0,
+          "duration_s": 58.40001108,
+          "lateness_us": {
+            "max": 242.323,
+            "mean": 82.89462201219094,
+            "min": 0.0,
+            "n": 14601,
+            "p50": 81.1,
+            "p90": 112.335,
+            "p99": 132.414,
+            "p999": 147.747,
+            "sd": 20.553024077494307
+          },
+          "nominal_period_us": 4000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 4153.3,
+            "mean": 4000.0007589041093,
+            "min": 3829.157,
+            "n": 14600,
+            "p50": 4000.551,
+            "p90": 4028.492,
+            "p99": 4055.455,
+            "p999": 4081.024,
+            "sd": 22.630564198542082
+          },
+          "update_rate_hz": 250.0
+        },
+        "raw_dir": "results/raw/m4_can/can_250hz_fifo-on_stress-off",
+        "sched": {
+          "ecu_sim[57064]": {
+            "cpus_allowed": "6",
+            "rt_threads": [
+              {
+                "last_cpu": 6,
+                "name": "ecu_sim",
+                "policy": "FIFO",
+                "rt_priority": 85,
+                "tid": 57064
+              }
+            ],
+            "threads": 1
+          },
+          "ros2_control_no[57070]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 57096
+              }
+            ],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_250hz_fifo-on_stress-on": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 12.0244,
+              "mean": 11.793531034482758,
+              "windows": 58
+            },
+            "duration_s": 58.14476704597473,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 769.1383361816406,
+              "mean": 749.6852695002979,
+              "min": 610.8283996582031,
+              "n": 14537,
+              "p50": 749.1111755371094,
+              "p90": 755.0716400146484,
+              "p99": 761.0321044921875,
+              "p999": 764.8468017578125,
+              "sd": 4.497644671206401
+            },
+            "frames": 32508,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 4134.178161621094,
+              "mean": 4000.0006105457614,
+              "min": 3859.996795654297,
+              "n": 14536,
+              "p50": 3999.948501586914,
+              "p90": 4004.955291748047,
+              "p99": 4011.1541748046875,
+              "p999": 4020.9293365478516,
+              "sd": 4.534005179320822
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797586076.7642279,
+          1797586134.9122343
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 4117.9656982421875,
+            "mean": 1963.8996857863206,
+            "min": 162.8398895263672,
+            "n": 104,
+            "p50": 1849.4129180908203,
+            "p90": 3530.740737915039,
+            "p99": 4033.803939819336,
+            "p999": 4117.9656982421875,
+            "sd": 1143.1252447870324
+          },
+          "skipped": 0,
+          "steps": 104
+        },
+        "ecu_sim": {
+          "cmd": 16082,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 1657.3,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 17320,
+          "rx_budget_hits": 1,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 65245,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=85 ecu_cpu:=6 update_rate:=250 thread_priority:=80 loop_probe_csv:=results/raw/m4_can/can_250hz_fifo-on_stress-on/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 139.4920000000002,
+            "mean": 2.7350710600536545,
+            "min": 0.0,
+            "n": 14537,
+            "p50": 2.1039999999998145,
+            "p90": 5.788000000000011,
+            "p99": 13.773999999999887,
+            "p999": 25.070999999999913,
+            "sd": 3.362546188625232
+          },
+          "cycles": 14537,
+          "dropped": 0,
+          "duration_s": 58.148016994,
+          "lateness_us": {
+            "max": 147.517,
+            "mean": 10.943176021461,
+            "min": 0.0,
+            "n": 14538,
+            "p50": 10.639,
+            "p90": 15.047,
+            "p99": 22.699,
+            "p999": 33.611,
+            "sd": 3.7576463383201504
+          },
+          "nominal_period_us": 4000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 4134.369,
+            "mean": 4000.0011690169913,
+            "min": 3860.508,
+            "n": 14537,
+            "p50": 3999.916,
+            "p90": 4004.37,
+            "p99": 4010.273,
+            "p999": 4020.001,
+            "sd": 4.33449464576735
+          },
+          "update_rate_hz": 250.0
+        },
+        "raw_dir": "results/raw/m4_can/can_250hz_fifo-on_stress-on",
+        "sched": {
+          "ecu_sim[57264]": {
+            "cpus_allowed": "6",
+            "rt_threads": [
+              {
+                "last_cpu": 6,
+                "name": "ecu_sim",
+                "policy": "FIFO",
+                "rt_priority": 85,
+                "tid": 57264
+              }
+            ],
+            "threads": 1
+          },
+          "ros2_control_no[57271]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 57297
+              }
+            ],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_500hz_fifo-off_stress-off": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 22.9582,
+              "mean": 22.602696551724147,
+              "windows": 58
+            },
+            "duration_s": 58.014349937438965,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 3,
+            "ecu_response_us": {
+              "max": 1281.0230255126953,
+              "mean": 287.6931604609944,
+              "min": 33.14018249511719,
+              "n": 29005,
+              "p50": 279.1881561279297,
+              "p90": 324.9645233154297,
+              "p99": 366.9261932373047,
+              "p999": 388.14544677734375,
+              "sd": 25.40642218840728
+            },
+            "frames": 61451,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 3761.0530853271484,
+              "mean": 2000.0005896887833,
+              "min": 250.10108947753906,
+              "n": 29007,
+              "p50": 1999.8550415039062,
+              "p90": 2015.829086303711,
+              "p99": 2027.9884338378906,
+              "p999": 2048.969268798828,
+              "sd": 28.813915930126658
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797586142.9263504,
+          1797586200.9423578
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 2083.301544189453,
+            "mean": 1123.9831692704531,
+            "min": 171.18453979492188,
+            "n": 107,
+            "p50": 1169.2047119140625,
+            "p90": 1964.569091796875,
+            "p99": 2064.228057861328,
+            "p999": 2083.301544189453,
+            "sd": 584.3882404843763
+          },
+          "skipped": 0,
+          "steps": 107
+        },
+        "ecu_sim": {
+          "cmd": 30499,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 3060.1,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 31694,
+          "rx_budget_hits": 2,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 61765,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=0 ecu_cpu:=6 update_rate:=500 thread_priority:=0 loop_probe_csv:=results/raw/m4_can/can_500hz_fifo-off_stress-off/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 1757.4299999999998,
+            "mean": 8.121882032542747,
+            "min": 0.0,
+            "n": 29008,
+            "p50": 5.58400000000006,
+            "p90": 16.067000000000007,
+            "p99": 26.760999999999967,
+            "p999": 96.88200000000006,
+            "sd": 27.27540890719048
+          },
+          "cycles": 29008,
+          "dropped": 0,
+          "duration_s": 58.016014606,
+          "lateness_us": {
+            "max": 1810.194,
+            "mean": 49.47477886173257,
+            "min": 0.0,
+            "n": 29009,
+            "p50": 51.378,
+            "p90": 58.668,
+            "p99": 66.884,
+            "p999": 111.055,
+            "sd": 20.799225492426825
+          },
+          "nominal_period_us": 2000.0,
+          "overruns": 4,
+          "period_us": {
+            "max": 3757.43,
+            "mean": 2000.0005035162712,
+            "min": 250.746,
+            "n": 29008,
+            "p50": 1999.802,
+            "p90": 2014.473,
+            "p99": 2025.026,
+            "p999": 2048.196,
+            "sd": 28.45900863797943
+          },
+          "update_rate_hz": 500.0
+        },
+        "raw_dir": "results/raw/m4_can/can_500hz_fifo-off_stress-off",
+        "sched": {
+          "ecu_sim[57424]": {
+            "cpus_allowed": "6",
+            "rt_threads": [],
+            "threads": 1
+          },
+          "ros2_control_no[57429]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_500hz_fifo-off_stress-on": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 22.9582,
+              "mean": 22.541758620689652,
+              "windows": 58
+            },
+            "duration_s": 58.293960094451904,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 104,
+            "ecu_response_us": {
+              "max": 2002.9544830322266,
+              "mean": 940.3485213865102,
+              "min": 5.0067901611328125,
+              "n": 29043,
+              "p50": 946.044921875,
+              "p90": 956.0585021972656,
+              "p99": 962.9726409912109,
+              "p999": 1880.8841705322266,
+              "sd": 80.79770152183605
+            },
+            "frames": 61642,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 4964.113235473633,
+              "mean": 2000.0005499676768,
+              "min": 15.020370483398438,
+              "n": 29146,
+              "p50": 1999.1397857666016,
+              "p90": 2024.1737365722656,
+              "p99": 2056.8370819091797,
+              "p999": 2125.978469848633,
+              "sd": 84.4783953324702
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797586214.5067549,
+          1797586272.8007605
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 4247.903823852539,
+            "mean": 1147.4109831310454,
+            "min": 173.33030700683594,
+            "n": 105,
+            "p50": 1112.9379272460938,
+            "p90": 1927.3757934570312,
+            "p99": 2109.2891693115234,
+            "p999": 4247.903823852539,
+            "sd": 646.8726688616202
+          },
+          "skipped": 0,
+          "steps": 105
+        },
+        "ecu_sim": {
+          "cmd": 32212,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 5989.2,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 33472,
+          "rx_budget_hits": 1,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 65717,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=0 ecu_cpu:=6 update_rate:=500 thread_priority:=0 loop_probe_csv:=results/raw/m4_can/can_500hz_fifo-off_stress-on/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 2956.8819999999996,
+            "mean": 17.952770233643257,
+            "min": 0.0009999999999763531,
+            "n": 29147,
+            "p50": 13.138999999999896,
+            "p90": 29.31899999999996,
+            "p99": 64.08199999999988,
+            "p999": 1889.7069999999999,
+            "sd": 82.15917528437323
+          },
+          "cycles": 29147,
+          "dropped": 0,
+          "duration_s": 58.294010646,
+          "lateness_us": {
+            "max": 3015.715,
+            "mean": 67.25457918210512,
+            "min": 0.0,
+            "n": 29148,
+            "p50": 61.523,
+            "p90": 83.372,
+            "p99": 112.033,
+            "p999": 962.971,
+            "sd": 66.78663177121773
+          },
+          "nominal_period_us": 2000.0,
+          "overruns": 17,
+          "period_us": {
+            "max": 4956.882,
+            "mean": 2000.0003652519983,
+            "min": 16.558,
+            "n": 29147,
+            "p50": 1999.8,
+            "p90": 2022.896,
+            "p99": 2054.634,
+            "p999": 2115.283,
+            "sd": 84.09781864308574
+          },
+          "update_rate_hz": 500.0
+        },
+        "raw_dir": "results/raw/m4_can/can_500hz_fifo-off_stress-on",
+        "sched": {
+          "ecu_sim[57616]": {
+            "cpus_allowed": "6",
+            "rt_threads": [],
+            "threads": 1
+          },
+          "ros2_control_no[57621]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_500hz_fifo-on_stress-off": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 22.922,
+              "mean": 22.597706896551724,
+              "windows": 58
+            },
+            "duration_s": 58.332329988479614,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 375.0324249267578,
+              "mean": 330.0044028723935,
+              "min": 124.93133544921875,
+              "n": 29167,
+              "p50": 328.06396484375,
+              "p90": 342.1306610107422,
+              "p99": 347.137451171875,
+              "p999": 354.0515899658203,
+              "sd": 8.049346019836973
+            },
+            "frames": 61793,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 2206.087112426758,
+              "mean": 2000.0010305803712,
+              "min": 1796.9608306884766,
+              "n": 29166,
+              "p50": 1999.8550415039062,
+              "p90": 2013.9217376708984,
+              "p99": 2018.9285278320312,
+              "p999": 2032.0415496826172,
+              "sd": 9.96150518755505
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797586281.5451102,
+          1797586339.8791208
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 2171.9932556152344,
+            "mean": 1173.7964771412037,
+            "min": 144.2432403564453,
+            "n": 108,
+            "p50": 1159.1911315917969,
+            "p90": 2035.6178283691406,
+            "p99": 2161.9796752929688,
+            "p999": 2171.9932556152344,
+            "sd": 592.5879852149861
+          },
+          "skipped": 0,
+          "steps": 108
+        },
+        "ecu_sim": {
+          "cmd": 30807,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 293.5,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 32012,
+          "rx_budget_hits": 2,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 62580,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=85 ecu_cpu:=6 update_rate:=500 thread_priority:=80 loop_probe_csv:=results/raw/m4_can/can_500hz_fifo-on_stress-off/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 207.22400000000016,
+            "mean": 6.542850413138136,
+            "min": 0.0,
+            "n": 29167,
+            "p50": 5.798999999999978,
+            "p90": 13.271999999999935,
+            "p99": 19.99700000000007,
+            "p999": 30.732999999999947,
+            "sd": 6.054420484801755
+          },
+          "cycles": 29167,
+          "dropped": 0,
+          "duration_s": 58.334029196,
+          "lateness_us": {
+            "max": 231.228,
+            "mean": 22.73301799917718,
+            "min": 0.0,
+            "n": 29168,
+            "p50": 24.757,
+            "p90": 28.578,
+            "p99": 34.32,
+            "p999": 48.667,
+            "sd": 6.307522119176542
+          },
+          "nominal_period_us": 2000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 2207.224,
+            "mean": 2000.0010009942744,
+            "min": 1794.014,
+            "n": 29167,
+            "p50": 1999.853,
+            "p90": 2012.518,
+            "p99": 2017.363,
+            "p999": 2024.831,
+            "sd": 8.91439093266825
+          },
+          "update_rate_hz": 500.0
+        },
+        "raw_dir": "results/raw/m4_can/can_500hz_fifo-on_stress-off",
+        "sched": {
+          "ecu_sim[57780]": {
+            "cpus_allowed": "6",
+            "rt_threads": [
+              {
+                "last_cpu": 6,
+                "name": "ecu_sim",
+                "policy": "FIFO",
+                "rt_priority": 85,
+                "tid": 57780
+              }
+            ],
+            "threads": 1
+          },
+          "ros2_control_no[57785]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 57823
+              }
+            ],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      },
+      "can_500hz_fifo-on_stress-on": {
+        "bus": {
+          "vcan0": {
+            "bus_load_pct": {
+              "max": 22.9346,
+              "mean": 22.595272413793108,
+              "windows": 58
+            },
+            "duration_s": 58.018587827682495,
+            "e2e_failures": 0,
+            "ecu_response_unmatched": 0,
+            "ecu_response_us": {
+              "max": 627.0408630371094,
+              "mean": 585.4473077852288,
+              "min": 443.2201385498047,
+              "n": 29010,
+              "p50": 586.9865417480469,
+              "p90": 592.9470062255859,
+              "p99": 597.9537963867188,
+              "p999": 602.0069122314453,
+              "sd": 7.103006537516162
+            },
+            "frames": 61460,
+            "unknown_ids": [],
+            "wheel_cmd_period_us": {
+              "max": 2151.966094970703,
+              "mean": 2000.0001358399902,
+              "min": 1851.0818481445312,
+              "n": 29009,
+              "p50": 2000.0934600830078,
+              "p90": 2005.1002502441406,
+              "p99": 2015.829086303711,
+              "p999": 2023.935317993164,
+              "sd": 5.521085569771027
+            },
+            "wheel_cmd_sequence_gaps": 0
+          }
+        },
+        "bus_window_s": [
+          1797586350.762075,
+          1797586408.7820811
+        ],
+        "cmd_latency": {
+          "latency_us": {
+            "max": 2200.603485107422,
+            "mean": 1084.3789466073579,
+            "min": 135.18333435058594,
+            "n": 107,
+            "p50": 1065.969467163086,
+            "p90": 1858.2344055175781,
+            "p99": 2127.6473999023438,
+            "p999": 2200.603485107422,
+            "sd": 571.9976699831764
+          },
+          "skipped": 0,
+          "steps": 107
+        },
+        "ecu_sim": {
+          "cmd": 30676,
+          "crc_err": 0,
+          "fault": "NONE",
+          "max_late_us": 263.8,
+          "overruns": 0,
+          "repeated": 0,
+          "rx": 31879,
+          "rx_budget_hits": 1,
+          "seq_err": 0,
+          "state": "ENABLED",
+          "steps": 62743,
+          "tx_fail": 0,
+          "unknown": 0
+        },
+        "host_errors": [],
+        "launch": "ros2 launch amr_bringup can.launch.py host_can:=vcan0 ecu_can:=vcan0 ecu_rt_prio:=85 ecu_cpu:=6 update_rate:=500 thread_priority:=80 loop_probe_csv:=results/raw/m4_can/can_500hz_fifo-on_stress-on/loop_probe.csv cpu:=4",
+        "link_timeout_ms": 100,
+        "loop": {
+          "abs_jitter_us": {
+            "max": 103.06100000000015,
+            "mean": 2.5078144088245433,
+            "min": 0.0,
+            "n": 29010,
+            "p50": 1.816000000000031,
+            "p90": 5.426999999999907,
+            "p99": 11.955999999999904,
+            "p999": 17.686999999999898,
+            "sd": 2.7451051932992483
+          },
+          "cycles": 29010,
+          "dropped": 0,
+          "duration_s": 58.020009348,
+          "lateness_us": {
+            "max": 111.13,
+            "mean": 11.423583123642757,
+            "min": 0.0,
+            "n": 29011,
+            "p50": 10.311,
+            "p90": 18.176,
+            "p99": 25.632,
+            "p999": 30.592,
+            "sd": 4.903025271359762
+          },
+          "nominal_period_us": 2000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 2103.061,
+            "mean": 2000.0003222337125,
+            "min": 1900.333,
+            "n": 29010,
+            "p50": 1999.924,
+            "p90": 2003.877,
+            "p99": 2009.798,
+            "p999": 2014.865,
+            "sd": 3.718192077734113
+          },
+          "update_rate_hz": 500.0
+        },
+        "raw_dir": "results/raw/m4_can/can_500hz_fifo-on_stress-on",
+        "sched": {
+          "ecu_sim[57982]": {
+            "cpus_allowed": "6",
+            "rt_threads": [
+              {
+                "last_cpu": 6,
+                "name": "ecu_sim",
+                "policy": "FIFO",
+                "rt_priority": 85,
+                "tid": 57982
+              }
+            ],
+            "threads": 1
+          },
+          "ros2_control_no[57987]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 58013
+              }
+            ],
+            "threads": 37
+          }
+        },
+        "status": "ok"
+      }
+    },
+    "cpu": "4",
+    "duration_s": 60.0,
+    "ecu_cpu": "6",
+    "ecu_priority": 85,
+    "loadavg_at_start": [
+      20.6796875,
+      14.4873046875,
+      8.4404296875
+    ],
+    "other_ros_or_sim_processes_at_start": "0",
+    "priority": 80,
+    "reanalysis_of": {
+      "command": "python3 -m amr_bench.run_m4 --hw can --capture --out results/m4_can",
+      "git": {
+        "commit": "7c86147643ce74159cd570d7f5f6f0c0b6c3c342",
+        "dirty": false
+      },
+      "host": {
+        "cpu_count": 20,
+        "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+        "governor": "powersave",
+        "hostname_hash": "4f27885b8d8a",
+        "kernel": "6.8.0-149-generic",
+        "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+        "python": "3.10.12",
+        "realtime_kernel": false,
+        "ros_distro": "humble",
+        "ros_domain_id": "42"
+      },
+      "seed": 1,
+      "timestamp_utc": "2026-12-18T09:33:32+00:00"
+    },
+    "rtprio_limit": 90,
+    "stress_cmd": [
+      "stress-ng",
+      "--cpu",
+      "0",
+      "--vm",
+      "2",
+      "--vm-bytes",
+      "256M",
+      "--switch",
+      "4"
+    ],
+    "warmup_s": 2.0
+  },
+  "git": {
+    "commit": "7238fd182be05f693732389d0adddfaa2b6a7001",
+    "dirty": false
+  },
+  "host": {
+    "cpu_count": 20,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "governor": "powersave",
+    "hostname_hash": "4f27885b8d8a",
+    "kernel": "6.8.0-149-generic",
+    "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+    "python": "3.10.12",
+    "realtime_kernel": false,
+    "ros_distro": "humble",
+    "ros_domain_id": "42"
+  },
+  "seed": 1,
+  "timestamp_utc": "2026-12-18T09:41:23+00:00"
+}

@@ -162,7 +162,7 @@ Her milestone sonunda: verilen tasarım kararları, alternatifleri, neden bunu s
    CRC-15'ini de geçenler arasında). Sayaç + zaman aşımı + hata oranı izleyici birlikte
    kullanılıyor; artık risk FMEA'da yazılı.
 
-## M4 — Zamanlama (araçlar hazır, tam ölçüm bekliyor)
+## M4 — Zamanlama
 
 **Kararlar**
 - Stok Humble `ros2_control_node` (2.54.4) sabit ızgarada uyuyor (`next += period;
@@ -174,6 +174,37 @@ Her milestone sonunda: verilen tasarım kararları, alternatifleri, neden bunu s
   (rclcpp `/**` parametrelerini düğüme özel YAML'dan önce uyguluyor). 250/500 Hz hücreleri
   aslında 100 Hz koşmuştu; koşucu artık medyan periyot hedeften %10 saparsa hücreyi
   başarısız sayıyor.
+- Komut gecikmesi probu ilk denemede faz kilitlenmesi yaptı: 0.5 s'lik sabit adım periyodu
+  10 ms'lik döngünün tam katı olduğu için her adım döngüye göre aynı fazda düştü ve hep
+  ~1 ms ölçüldü. Adımlar artık 0.5 s + U(0, 50 ms) aralıkla (seed'li) geliyor.
+- Veri yolu istatistikleri yalnızca ölçüm penceresini kapsıyor: candump açılışı da
+  yakalıyordu (enable sırası 10 ms'de bir sıfır komut gönderiyor) ve bu her hücreye
+  11–19 ms'lik sahte WHEEL_CMD "periyodu" ekliyordu. Analiz düzeltilince tablolar yeniden
+  ölçmeden, ham dosyalardan baştan hesaplandı (`run_m4 --reanalyze`); metadata hem ölçen
+  koşuyu hem yeniden hesaplayan commit'i tutuyor.
+
+**Sonuçlar** (results/m4_loop_mock.md, results/m4_can.md; i7-13650HX, 6.8 generic çekirdek,
+PREEMPT_RT değil, governor powersave; hücre başına 60 s; mikro saniye)
+- FIFO'nun etkisi uç değerlerde: 100 Hz mock'ta periyot max 12,884 → 10,212; 500 Hz'de
+  stress altında 18 overrun → 0. FIFO açık 12 hücrenin hepsinde overrun 0, |jitter| max
+  ≤ 559 µs; FIFO kapalıyken |jitter| max 3,570 µs'ye kadar çıkıyor.
+- cmd_vel → ilk değişen WHEEL_CMD gecikmesi: medyan yaklaşık yarım periyot + DDS, max
+  yaklaşık bir periyot (100 Hz: max ≤ 10.3 ms; 500 Hz: max 2.2 ms, FIFO kapalı + stress'te
+  bir kez 4.2 ms).
+- Hesaplanan veri yolu yükü (500 kbit/s için, bit doldurma dahil tam çerçeve uzunluğu):
+  100 Hz %5.3, 250 Hz %11.8, 500 Hz %22.6. vcan gerçek bir bit hızı ya da arbitrasyon
+  uygulamıyor; bu sayı aynı trafiğin gerçek bir 500 kbit/s veri yolunda ne kadar yer
+  kaplayacağının hesabı.
+- E2E hatası 0, sıra boşluğu 0 (tetiklenen hücrede tetiklenmeden önceki kısım dahil).
+- Bir hücre tetiklendi (250 Hz, FIFO kapalı, stress açık): RT önceliksiz ECU simülatörü
+  stress-ng altında bir kez 104 ms geç kaldı; host'un 100 ms bağlantı zaman aşımı devreye
+  girdi, donanım arayüzü hata durumuna geçti ve göndermeyi kesti. Tasarlandığı gibi bir
+  fail-safe, ama güvenlik açısından sahte tetikleme: ECU aslında ölmemişti. Tabloda
+  gizlenmedi, not olarak açıklandı.
+- Açıklayamadığım bir şey: FIFO açıkken stress-on hücreleri stress-off hücrelerinden daha
+  düşük jitter veriyor (mock 100 Hz |jitter| p99 176 → 48.9). Hipotezim powersave governor
+  ve derin uyku durumları (yük altında çekirdek uyanık ve yüksek frekansta kalıyor); test
+  etmek root gerektiriyor, bu yüzden hipotez olarak bırakıldı.
 
 **Sorular**
 1. *PREEMPT_RT olmayan çekirdekte SCHED_FIFO ne kazandırır?* — Normal görevlerin önüne geçer,
@@ -184,3 +215,14 @@ Her milestone sonunda: verilen tasarım kararları, alternatifleri, neden bunu s
    ayrı raporluyorum.
 3. *Ölçüm neden CPU'ya sabitlenmiş?* — P-core / E-core karışık işlemcide çekirdek değişimi ve
    frekans farkı jitter'a karışır; sabitleme ve governor bilgisi metadata'da.
+4. *Ölçüm sırasında güvenlik katmanı tetiklendi; bu ölçümü bozmaz mı?* — Döngü istatistikleri
+   geçerli kalıyor (döngü çalışmaya devam etti), veri yolu istatistikleri tetiklenme anında
+   kesiliyor. Asıl ders şu: ECU tarafı gerçek zamanlı değilse 100 ms'lik zaman aşımı yük
+   altında sahte tetiklemeye yol açabiliyor. Gerçek bir ECU'da bu döngü bir RTOS ya da
+   mikrodenetleyicide çalışırdı; simülasyonda bunu FIFO ile taklit ediyorum. M5'teki
+   "saatte sahte tetikleme" ölçümünü bu yüzden iki durumda raporlayacağım.
+5. *Tablolar ölçümden sonra neden yeniden hesaplandı, bu veri oynamak değil mi?* — Ham
+   veriye dokunulmadı; analiz kodundaki hata (pencere dışını saymak) düzeltildi, commit'lendi
+   ve aynı ham dosyalar yeni kodla işlendi. Metadata ölçen koşunun komutunu, commit'ini ve
+   zamanını ayrıca tutuyor. Ham dosyalar büyük olduğu için repoda değil (ölçüm makinesinde
+   duruyor); ölçüm komutu metadata'da, yani ölçüm tekrarlanabilir.

@@ -1,0 +1,759 @@
+{
+  "command": "python3 -m amr_bench.run_m4 --reanalyze --out results/m4_loop_mock --repo .",
+  "configs": {
+    "ros2_ws/src/amr_bringup/config/can_hardware.yaml": "ee6af29129b991af225827b55056ea1dc451050dcb07891f882bf142343d94c1",
+    "ros2_ws/src/amr_bringup/config/controllers.yaml": "96ae938e0629910808ae0d520799632a35d41c7af546494b837616a9a287da8c",
+    "ros2_ws/src/amr_ecu_sim/config/ecu_sim.yaml": "068498d2ce5a365b2fe6b165919aab94efaac9a870954cde1580b1ef18f095fc"
+  },
+  "extra": {
+    "cells": {
+      "mock_100hz_fifo-off_stress-off": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=100 thread_priority:=0 loop_probe_csv:=results/raw/m4_loop_mock/mock_100hz_fifo-off_stress-off/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 3124.7690000000002,
+            "mean": 119.55743205634771,
+            "min": 0.023999999999432475,
+            "n": 5821,
+            "p50": 72.32099999999991,
+            "p90": 224.59900000000016,
+            "p99": 1019.268,
+            "p999": 2192.09,
+            "sd": 199.6707760810212
+          },
+          "cycles": 5821,
+          "dropped": 0,
+          "duration_s": 58.209854946,
+          "lateness_us": {
+            "max": 3211.287,
+            "mean": 172.59966025420817,
+            "min": 0.0,
+            "n": 5822,
+            "p50": 148.509,
+            "p90": 258.057,
+            "p99": 856.864,
+            "p999": 2196.19,
+            "sd": 160.88767721070488
+          },
+          "nominal_period_us": 10000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 12884.235,
+            "mean": 9999.975080913933,
+            "min": 6875.231,
+            "n": 5821,
+            "p50": 9999.279,
+            "p90": 10145.655,
+            "p99": 10722.219,
+            "p999": 12118.702,
+            "sd": 232.73343930314704
+          },
+          "update_rate_hz": 100.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_100hz_fifo-off_stress-off",
+        "sched": {
+          "ros2_control_no[54193]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_100hz_fifo-off_stress-on": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=100 thread_priority:=0 loop_probe_csv:=results/raw/m4_loop_mock/mock_100hz_fifo-off_stress-on/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 3027.2890000000007,
+            "mean": 34.55539342015078,
+            "min": 0.0030000000006111804,
+            "n": 5836,
+            "p50": 20.873999999999796,
+            "p90": 67.28900000000067,
+            "p99": 141.71399999999994,
+            "p999": 1983.7969999999996,
+            "sd": 108.08272318609708
+          },
+          "cycles": 5836,
+          "dropped": 0,
+          "duration_s": 58.359970382,
+          "lateness_us": {
+            "max": 3033.119,
+            "mean": 36.42713243104334,
+            "min": 0.0,
+            "n": 5837,
+            "p50": 24.327,
+            "p90": 72.896,
+            "p99": 143.447,
+            "p999": 1024.439,
+            "sd": 80.7598087759576
+          },
+          "nominal_period_us": 10000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 13027.289,
+            "mean": 9999.994924948594,
+            "min": 6984.784,
+            "n": 5836,
+            "p50": 9999.482,
+            "p90": 10046.843,
+            "p99": 10112.415,
+            "p999": 11004.141,
+            "sd": 113.47314607484407
+          },
+          "update_rate_hz": 100.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_100hz_fifo-off_stress-on",
+        "sched": {
+          "ros2_control_no[54396]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_100hz_fifo-on_stress-off": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=100 thread_priority:=80 loop_probe_csv:=results/raw/m4_loop_mock/mock_100hz_fifo-on_stress-off/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 229.9419999999991,
+            "mean": 59.27714819277109,
+            "min": 0.0020000000004074536,
+            "n": 5810,
+            "p50": 49.40300000000025,
+            "p90": 125.82799999999952,
+            "p99": 175.51900000000023,
+            "p999": 208.47700000000077,
+            "sd": 44.33841007383562
+          },
+          "cycles": 5810,
+          "dropped": 0,
+          "duration_s": 58.099888621,
+          "lateness_us": {
+            "max": 292.226,
+            "mean": 129.45275271037687,
+            "min": 0.0,
+            "n": 5811,
+            "p50": 121.678,
+            "p90": 206.363,
+            "p99": 254.631,
+            "p999": 278.843,
+            "sd": 51.36999835873927
+          },
+          "nominal_period_us": 10000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 10212.152,
+            "mean": 9999.980829776248,
+            "min": 9770.058,
+            "n": 5810,
+            "p50": 10002.417,
+            "p90": 10097.61,
+            "p99": 10160.529,
+            "p999": 10190.418,
+            "sd": 74.02890937840671
+          },
+          "update_rate_hz": 100.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_100hz_fifo-on_stress-off",
+        "sched": {
+          "ros2_control_no[54544]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 54570
+              }
+            ],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_100hz_fifo-on_stress-on": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=100 thread_priority:=80 loop_probe_csv:=results/raw/m4_loop_mock/mock_100hz_fifo-on_stress-on/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 75.54099999999926,
+            "mean": 13.004263139873316,
+            "min": 0.0010000000002037268,
+            "n": 5841,
+            "p50": 9.470999999999549,
+            "p90": 28.8700000000008,
+            "p99": 48.92400000000089,
+            "p999": 61.6190000000006,
+            "sd": 11.405967383667502
+          },
+          "cycles": 5841,
+          "dropped": 0,
+          "duration_s": 58.409954811,
+          "lateness_us": {
+            "max": 96.39,
+            "mean": 28.01695857583019,
+            "min": 0.0,
+            "n": 5842,
+            "p50": 26.205,
+            "p90": 51.57,
+            "p99": 72.231,
+            "p999": 89.895,
+            "sd": 16.332534343842298
+          },
+          "nominal_period_us": 10000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 10075.541,
+            "mean": 9999.99226348228,
+            "min": 9939.284,
+            "n": 5841,
+            "p50": 9999.73,
+            "p90": 10022.684,
+            "p99": 10044.471,
+            "p999": 10061.619,
+            "sd": 17.2984348784336
+          },
+          "update_rate_hz": 100.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_100hz_fifo-on_stress-on",
+        "sched": {
+          "ros2_control_no[54717]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 54743
+              }
+            ],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_250hz_fifo-off_stress-off": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=250 thread_priority:=0 loop_probe_csv:=results/raw/m4_loop_mock/mock_250hz_fifo-off_stress-off/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 3193.85,
+            "mean": 41.181616941015086,
+            "min": 0.0,
+            "n": 14580,
+            "p50": 16.01200000000017,
+            "p90": 79.0630000000001,
+            "p99": 456.433,
+            "p999": 1211.888,
+            "sd": 110.06440302323612
+          },
+          "cycles": 14580,
+          "dropped": 0,
+          "duration_s": 58.319942439,
+          "lateness_us": {
+            "max": 3270.298,
+            "mean": 103.95469233934573,
+            "min": 0.0,
+            "n": 14581,
+            "p50": 79.945,
+            "p90": 175.485,
+            "p99": 402.234,
+            "p999": 1223.129,
+            "sd": 91.8010987997662
+          },
+          "nominal_period_us": 4000.0,
+          "overruns": 5,
+          "period_us": {
+            "max": 7102.456,
+            "mean": 3999.9960520576133,
+            "min": 806.15,
+            "n": 14580,
+            "p50": 3999.484,
+            "p90": 4048.702,
+            "p99": 4306.447,
+            "p999": 5146.361,
+            "sd": 117.5168698432506
+          },
+          "update_rate_hz": 250.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_250hz_fifo-off_stress-off",
+        "sched": {
+          "ros2_control_no[54857]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_250hz_fifo-off_stress-on": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=250 thread_priority:=0 loop_probe_csv:=results/raw/m4_loop_mock/mock_250hz_fifo-off_stress-on/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 3569.738,
+            "mean": 25.2586685600876,
+            "min": 0.0,
+            "n": 14612,
+            "p50": 12.43600000000015,
+            "p90": 29.632000000000062,
+            "p99": 464.951,
+            "p999": 1773.23,
+            "sd": 119.71866440620377
+          },
+          "cycles": 14612,
+          "dropped": 0,
+          "duration_s": 58.448027297,
+          "lateness_us": {
+            "max": 3610.261,
+            "mean": 58.3161025114624,
+            "min": 0.0,
+            "n": 14613,
+            "p50": 49.315,
+            "p90": 70.235,
+            "p99": 118.829,
+            "p999": 1608.318,
+            "sd": 87.64461781931531
+          },
+          "nominal_period_us": 4000.0,
+          "overruns": 6,
+          "period_us": {
+            "max": 7567.191,
+            "mean": 4000.0018681220913,
+            "min": 430.262,
+            "n": 14612,
+            "p50": 3999.57,
+            "p90": 4022.246,
+            "p99": 4070.356,
+            "p999": 5553.843,
+            "sd": 122.35441392486777
+          },
+          "update_rate_hz": 250.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_250hz_fifo-off_stress-on",
+        "sched": {
+          "ros2_control_no[55050]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_250hz_fifo-on_stress-off": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=250 thread_priority:=80 loop_probe_csv:=results/raw/m4_loop_mock/mock_250hz_fifo-on_stress-off/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 189.95100000000002,
+            "mean": 34.17134794577111,
+            "min": 0.0,
+            "n": 14531,
+            "p50": 25.84999999999991,
+            "p90": 78.64100000000008,
+            "p99": 122.61499999999978,
+            "p999": 151.875,
+            "sd": 31.468933972789927
+          },
+          "cycles": 14531,
+          "dropped": 0,
+          "duration_s": 58.124005517,
+          "lateness_us": {
+            "max": 275.769,
+            "mean": 111.94313212221304,
+            "min": 0.0,
+            "n": 14532,
+            "p50": 112.106,
+            "p90": 181.735,
+            "p99": 226.947,
+            "p999": 248.921,
+            "sd": 57.96738768752861
+          },
+          "nominal_period_us": 4000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 4169.386,
+            "mean": 4000.000379671048,
+            "min": 3810.049,
+            "n": 14531,
+            "p50": 3999.914,
+            "p90": 4062.823,
+            "p99": 4108.343,
+            "p999": 4142.02,
+            "sd": 46.45487260909166
+          },
+          "update_rate_hz": 250.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_250hz_fifo-on_stress-off",
+        "sched": {
+          "ros2_control_no[55167]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 55193
+              }
+            ],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_250hz_fifo-on_stress-on": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=250 thread_priority:=80 loop_probe_csv:=results/raw/m4_loop_mock/mock_250hz_fifo-on_stress-on/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 33.77599999999984,
+            "mean": 3.934225209737313,
+            "min": 0.0010000000002037268,
+            "n": 14542,
+            "p50": 3.005000000000109,
+            "p90": 8.536000000000058,
+            "p99": 15.998999999999796,
+            "p999": 22.342999999999847,
+            "sd": 3.5249216449175846
+          },
+          "cycles": 14542,
+          "dropped": 0,
+          "duration_s": 58.168028859,
+          "lateness_us": {
+            "max": 64.748,
+            "mean": 9.962841779550299,
+            "min": 0.0,
+            "n": 14543,
+            "p50": 8.308,
+            "p90": 17.601,
+            "p99": 36.162,
+            "p999": 51.88,
+            "sd": 6.635007410130053
+          },
+          "nominal_period_us": 4000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 4033.776,
+            "mean": 4000.001984527575,
+            "min": 3968.547,
+            "n": 14542,
+            "p50": 3999.797,
+            "p90": 4006.412,
+            "p99": 4014.185,
+            "p999": 4020.909,
+            "sd": 5.28244840130101
+          },
+          "update_rate_hz": 250.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_250hz_fifo-on_stress-on",
+        "sched": {
+          "ros2_control_no[55316]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 55342
+              }
+            ],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_500hz_fifo-off_stress-off": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=500 thread_priority:=0 loop_probe_csv:=results/raw/m4_loop_mock/mock_500hz_fifo-off_stress-off/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 1991.521,
+            "mean": 2.4254246763976863,
+            "min": 0.0,
+            "n": 29048,
+            "p50": 0.7980000000000018,
+            "p90": 4.961000000000013,
+            "p99": 15.711999999999989,
+            "p999": 34.30300000000011,
+            "sd": 28.491748561454386
+          },
+          "cycles": 29048,
+          "dropped": 0,
+          "duration_s": 58.09600097,
+          "lateness_us": {
+            "max": 2021.426,
+            "mean": 37.26531797996489,
+            "min": 0.0,
+            "n": 29049,
+            "p50": 34.259,
+            "p90": 39.084,
+            "p99": 89.322,
+            "p999": 95.258,
+            "sd": 22.5432684206278
+          },
+          "nominal_period_us": 2000.0,
+          "overruns": 3,
+          "period_us": {
+            "max": 3983.135,
+            "mean": 2000.0000333930047,
+            "min": 8.479,
+            "n": 29048,
+            "p50": 1999.987,
+            "p90": 2003.31,
+            "p99": 2011.023,
+            "p999": 2022.909,
+            "sd": 28.594800637036744
+          },
+          "update_rate_hz": 500.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_500hz_fifo-off_stress-off",
+        "sched": {
+          "ros2_control_no[55431]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_500hz_fifo-off_stress-on": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=500 thread_priority:=0 loop_probe_csv:=results/raw/m4_loop_mock/mock_500hz_fifo-off_stress-on/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 3445.483,
+            "mean": 13.65776643734812,
+            "min": 0.0,
+            "n": 29217,
+            "p50": 9.625999999999976,
+            "p90": 21.506000000000085,
+            "p99": 50.702,
+            "p999": 1446.0030000000002,
+            "sd": 71.47196178376493
+          },
+          "cycles": 29217,
+          "dropped": 0,
+          "duration_s": 58.434054028,
+          "lateness_us": {
+            "max": 3497.878,
+            "mean": 54.45726189335341,
+            "min": 0.0,
+            "n": 29218,
+            "p50": 49.762,
+            "p90": 63.756,
+            "p99": 92.465,
+            "p999": 504.713,
+            "sd": 58.0911942299076
+          },
+          "nominal_period_us": 2000.0,
+          "overruns": 18,
+          "period_us": {
+            "max": 5445.483,
+            "mean": 2000.001849197385,
+            "min": 7.929,
+            "n": 29217,
+            "p50": 1999.912,
+            "p90": 2014.933,
+            "p99": 2045.199,
+            "p999": 2418.325,
+            "sd": 72.76525466546308
+          },
+          "update_rate_hz": 500.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_500hz_fifo-off_stress-on",
+        "sched": {
+          "ros2_control_no[55588]": {
+            "cpus_allowed": "4",
+            "rt_threads": [],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_500hz_fifo-on_stress-off": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=500 thread_priority:=80 loop_probe_csv:=results/raw/m4_loop_mock/mock_500hz_fifo-on_stress-off/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 140.5250000000001,
+            "mean": 10.209757746092679,
+            "min": 0.0,
+            "n": 29176,
+            "p50": 5.4659999999998945,
+            "p90": 18.232999999999947,
+            "p99": 86.02399999999989,
+            "p999": 107.22800000000007,
+            "sd": 16.997490018425356
+          },
+          "cycles": 29176,
+          "dropped": 0,
+          "duration_s": 58.35200515,
+          "lateness_us": {
+            "max": 224.17,
+            "mean": 31.85671234191315,
+            "min": 0.0,
+            "n": 29177,
+            "p50": 19.87,
+            "p90": 82.817,
+            "p99": 165.024,
+            "p999": 183.877,
+            "sd": 35.04314159142916
+          },
+          "nominal_period_us": 2000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 2140.525,
+            "mean": 2000.0001765149436,
+            "min": 1864.98,
+            "n": 29176,
+            "p50": 2000.078,
+            "p90": 2010.562,
+            "p99": 2076.696,
+            "p999": 2098.725,
+            "sd": 19.828196918081307
+          },
+          "update_rate_hz": 500.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_500hz_fifo-on_stress-off",
+        "sched": {
+          "ros2_control_no[55708]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 55745
+              }
+            ],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      },
+      "mock_500hz_fifo-on_stress-on": {
+        "launch": "ros2 launch amr_bringup control.launch.py hw:=mock update_rate:=500 thread_priority:=80 loop_probe_csv:=results/raw/m4_loop_mock/mock_500hz_fifo-on_stress-on/loop_probe.csv cpu:=4",
+        "loop": {
+          "abs_jitter_us": {
+            "max": 170.57999999999993,
+            "mean": 1.6726564243885633,
+            "min": 0.0,
+            "n": 29030,
+            "p50": 0.9860000000001037,
+            "p90": 3.977000000000089,
+            "p99": 8.991999999999962,
+            "p999": 14.626999999999953,
+            "sd": 2.9331015667540146
+          },
+          "cycles": 29030,
+          "dropped": 0,
+          "duration_s": 58.060013926,
+          "lateness_us": {
+            "max": 202.552,
+            "mean": 8.251392029210155,
+            "min": 0.0,
+            "n": 29031,
+            "p50": 8.178,
+            "p90": 13.012,
+            "p99": 17.947,
+            "p999": 22.328,
+            "sd": 3.9182222754595646
+          },
+          "nominal_period_us": 2000.0,
+          "overruns": 0,
+          "period_us": {
+            "max": 2170.58,
+            "mean": 2000.0004797106442,
+            "min": 1841.46,
+            "n": 29030,
+            "p50": 1999.96,
+            "p90": 2002.592,
+            "p99": 2007.61,
+            "p999": 2011.918,
+            "sd": 3.376530832613533
+          },
+          "update_rate_hz": 500.0
+        },
+        "raw_dir": "results/raw/m4_loop_mock/mock_500hz_fifo-on_stress-on",
+        "sched": {
+          "ros2_control_no[55857]": {
+            "cpus_allowed": "4",
+            "rt_threads": [
+              {
+                "last_cpu": 4,
+                "name": "ros2_control_no",
+                "policy": "FIFO",
+                "rt_priority": 80,
+                "tid": 55894
+              }
+            ],
+            "threads": 36
+          }
+        },
+        "status": "ok"
+      }
+    },
+    "cpu": "4",
+    "duration_s": 60.0,
+    "ecu_cpu": null,
+    "ecu_priority": 85,
+    "loadavg_at_start": [
+      0.1015625,
+      0.2880859375,
+      0.1787109375
+    ],
+    "other_ros_or_sim_processes_at_start": "0",
+    "priority": 80,
+    "reanalysis_of": {
+      "command": "python3 -m amr_bench.run_m4 --hw mock --out results/m4_loop_mock",
+      "git": {
+        "commit": "7c86147643ce74159cd570d7f5f6f0c0b6c3c342",
+        "dirty": false
+      },
+      "host": {
+        "cpu_count": 20,
+        "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+        "governor": "powersave",
+        "hostname_hash": "4f27885b8d8a",
+        "kernel": "6.8.0-149-generic",
+        "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+        "python": "3.10.12",
+        "realtime_kernel": false,
+        "ros_distro": "humble",
+        "ros_domain_id": "42"
+      },
+      "seed": null,
+      "timestamp_utc": "2026-12-18T09:19:54+00:00"
+    },
+    "rtprio_limit": 90,
+    "stress_cmd": [
+      "stress-ng",
+      "--cpu",
+      "0",
+      "--vm",
+      "2",
+      "--vm-bytes",
+      "256M",
+      "--switch",
+      "4"
+    ],
+    "warmup_s": 2.0
+  },
+  "git": {
+    "commit": "7238fd182be05f693732389d0adddfaa2b6a7001",
+    "dirty": false
+  },
+  "host": {
+    "cpu_count": 20,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "governor": "powersave",
+    "hostname_hash": "4f27885b8d8a",
+    "kernel": "6.8.0-149-generic",
+    "kernel_version": "#149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC ",
+    "python": "3.10.12",
+    "realtime_kernel": false,
+    "ros_distro": "humble",
+    "ros_domain_id": "42"
+  },
+  "seed": null,
+  "timestamp_utc": "2026-12-18T09:41:05+00:00"
+}
