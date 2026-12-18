@@ -43,7 +43,14 @@ enum EcuGpio : std::size_t {
 };
 extern const std::array<const char*, kGpioCount> kGpioNames;
 
-enum class ErrorReason : uint8_t { kNone, kLinkTimeout, kEcuNotEnabled };
+enum class ErrorReason : uint8_t {
+  kNone,
+  kCanOpenFailed,     // on_configure: interface missing or down
+  kActivationFailed,  // on_activate: ECU silent, e-stop latched, fault not resettable
+  kLinkTimeout,       // read(): no valid frame within heartbeat_timeout_ms
+  kEcuNotEnabled,     // read(): ECU left ENABLED (FAULT, ESTOP) while active
+};
+const char* to_string(ErrorReason r);
 
 class CanSystem : public hardware_interface::SystemInterface {
 public:

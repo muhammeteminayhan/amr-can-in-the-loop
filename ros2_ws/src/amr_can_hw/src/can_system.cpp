@@ -27,6 +27,22 @@ const std::string* find_param(const hardware_interface::HardwareInfo& info,
 
 }  // namespace
 
+const char* to_string(ErrorReason r) {
+  switch (r) {
+    case ErrorReason::kNone:
+      return "none";
+    case ErrorReason::kCanOpenFailed:
+      return "cannot open the CAN interface";
+    case ErrorReason::kActivationFailed:
+      return "activation failed";
+    case ErrorReason::kLinkTimeout:
+      return "ECU link timeout";
+    case ErrorReason::kEcuNotEnabled:
+      return "ECU left ENABLED";
+  }
+  return "?";
+}
+
 CanSystem::CanSystem() : logger_(rclcpp::get_logger("amr_can_hw.CanSystem")) {}
 
 uint64_t CanSystem::now_ns() const {
@@ -141,6 +157,7 @@ CallbackReturn CanSystem::on_configure(const rclcpp_lifecycle::State& /*previous
     opt.num_filters = 4;
     if (const int err = socket_.open(can_interface_, opt); err != 0) {
       RCLCPP_ERROR(logger_, "cannot open %s: %s", can_interface_.c_str(), std::strerror(err));
+      error_reason_ = ErrorReason::kCanOpenFailed;
       return CallbackReturn::ERROR;
     }
     bus_ = &socket_;
@@ -185,6 +202,7 @@ CallbackReturn CanSystem::on_activate(const rclcpp_lifecycle::State& /*previous_
   if (!client_) {
     return CallbackReturn::ERROR;
   }
+  error_reason_ = ErrorReason::kActivationFailed;  // until the end of this function
   const auto ecu_state = [this] { return client_->ecu().state; };
   // The ECU drops a mode request it cannot take yet (host heartbeat not seen, wheels
   // still stopping), so requests are repeated every 50 ms while waiting.
@@ -267,10 +285,7 @@ CallbackReturn CanSystem::on_error(const rclcpp_lifecycle::State& /*previous_sta
     client_->send_command(0.0f, 0.0f, now_ns());
     client_->send_mode(can::ModeRequest::kDisable);
   }
-  RCLCPP_ERROR(logger_, "on_error: %s",
-               error_reason_ == ErrorReason::kLinkTimeout     ? "ECU link timeout"
-               : error_reason_ == ErrorReason::kEcuNotEnabled ? "ECU left ENABLED"
-                                                              : "unknown");
+  RCLCPP_ERROR(logger_, "on_error: %s", to_string(error_reason_));
   client_.reset();
   socket_.close();
   bus_ = nullptr;

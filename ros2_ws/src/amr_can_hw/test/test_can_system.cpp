@@ -286,6 +286,20 @@ TEST_F(CanSystemTest, ActivationFailsWithoutEcu) {
   ecu.running = false;
   ASSERT_EQ(sys.on_configure(kUnconfigured), CR::SUCCESS);
   EXPECT_EQ(sys.on_activate(kInactive), CR::ERROR);
+  EXPECT_EQ(sys.error_reason(), ErrorReason::kActivationFailed);
+}
+
+TEST(CanSystemSocket, ConfigureFailsCleanlyWithoutInterface) {
+  const std::string urdf =
+      std::string(kUrdf).replace(std::string(kUrdf).find(">vcan0<"), 7, ">amr_no_such_can0<");
+  const auto infos = hardware_interface::parse_control_resources_from_urdf(urdf);
+  CanSystem sys;
+  ASSERT_EQ(sys.on_init(infos[0]), CR::SUCCESS);
+  EXPECT_EQ(sys.on_configure(kUnconfigured), CR::ERROR);
+  EXPECT_EQ(sys.error_reason(), ErrorReason::kCanOpenFailed);
+  EXPECT_EQ(sys.on_error(kUnconfigured), CR::SUCCESS);
+  EXPECT_EQ(sys.read(rclcpp::Time(0), rclcpp::Duration::from_seconds(0.01)), return_type::ERROR)
+      << "read() without a configured bus must not crash";
 }
 
 TEST(CanSystemPlugin, LoadsThroughPluginlib) {
