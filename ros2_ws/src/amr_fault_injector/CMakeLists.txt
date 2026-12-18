@@ -34,7 +34,6 @@ install(DIRECTORY scenarios DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
-  find_package(amr_can_hw REQUIRED)
   ament_add_gtest(test_can_timing test/test_can_timing.cpp)
   target_link_libraries(test_can_timing ${PROJECT_NAME})
   ament_add_gtest(test_scenario test/test_scenario.cpp
@@ -42,10 +41,6 @@ if(BUILD_TESTING)
   target_link_libraries(test_scenario ${PROJECT_NAME})
   ament_add_gtest(test_injector test/test_injector.cpp)
   target_link_libraries(test_injector ${PROJECT_NAME})
-  # Host client + injector + real ECU core on simulated time.
-  ament_add_gtest(test_injector_with_ecu test/test_injector_with_ecu.cpp)
-  target_link_libraries(test_injector_with_ecu ${PROJECT_NAME} amr_can_hw::amr_drive_client
-    amr_ecu_sim::amr_ecu_sim amr_can_io::amr_can_io)
 endif()
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)

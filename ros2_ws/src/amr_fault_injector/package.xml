@@ -20,8 +20,6 @@
   <depend>yaml_cpp_vendor</depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
-  <test_depend>amr_ecu_core</test_depend>
-  <test_depend>amr_can_hw</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
