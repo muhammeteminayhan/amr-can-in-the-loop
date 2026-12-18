@@ -2,7 +2,9 @@
 // a fault scenario and models the physical bus timing.
 //
 //   fault_injector --host vcan0 --ecu vcan1 --scenario scenarios/loss_5pct.yaml
-//                  [--duration S] [--stats stats.json] [--rt-prio N] [--cpu N] [--quiet]
+//                  [--seed N] [--duration S] [--stats stats.json] [--rt-prio N] [--cpu N]
+//                  [--quiet]
+// --seed overrides the scenario's seed (one scenario file, a different seed per run).
 #include <poll.h>
 #include <time.h>
 
@@ -42,6 +44,7 @@ struct Args {
   std::string scenario;
   std::string stats;
   double duration_s{0.0};
+  long long seed{-1};  // -1: the scenario's own
   amr::ecu_sim::RtOptions rt;
   bool quiet{false};
 };
@@ -69,6 +72,8 @@ bool parse(int argc, char** argv, Args& a) {
       a.scenario = v;
     } else if (k == "--stats") {
       a.stats = v;
+    } else if (k == "--seed") {
+      a.seed = std::atoll(v);
     } else if (k == "--duration") {
       a.duration_s = std::atof(v);
     } else if (k == "--rt-prio") {
@@ -141,16 +146,20 @@ void write_stats(const Args& args, const Injector& inj, double elapsed_s, double
 int main(int argc, char** argv) {
   Args args;
   if (!parse(argc, argv, args)) {
-    std::fprintf(stderr,
-                 "usage: fault_injector --scenario FILE.yaml [--host vcan0] [--ecu vcan1]\n"
-                 "                      [--duration S] [--stats FILE.json] [--rt-prio N] "
-                 "[--cpu N] [--quiet]\n");
+    std::fprintf(
+        stderr,
+        "usage: fault_injector --scenario FILE.yaml [--host vcan0] [--ecu vcan1]\n"
+        "                      [--seed N] [--duration S] [--stats FILE.json] [--rt-prio N] "
+        "[--cpu N] [--quiet]\n");
     return 2;
   }
   amr::fault_injector::Scenario scenario;
   if (const auto err = amr::fault_injector::load_scenario(args.scenario, scenario); !err.empty()) {
     std::fprintf(stderr, "fault_injector: %s\n", err.c_str());
     return 2;
+  }
+  if (args.seed >= 0) {
+    scenario.seed = static_cast<uint64_t>(args.seed);
   }
 
   amr::can::SocketCanBus host;
