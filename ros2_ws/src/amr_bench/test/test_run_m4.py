@@ -9,6 +9,7 @@ from amr_bench.run_m4 import (
     cell_from_name,
     figure,
     launch_cmd,
+    launch_events,
     preconditions,
     render,
     sched_snapshot,
@@ -106,3 +107,24 @@ def test_reanalysis_recomputes_from_raw_files(tmp_path):
     assert stale["loop"] == {"stale": True}  # the input is not modified
     gone = {"status": "failed", "reason": "loop_probe wrote no CSV"}
     assert analyze_cell(c, gone, argparse.Namespace(warmup=2.0)) is gone
+
+
+def test_launch_events_find_the_trip_and_the_ecu_summary(tmp_path):
+    log = tmp_path / "launch.log"
+    log.write_text(
+        "[taskset-3] [0m[INFO] [1.5] [amr_can_hw.CanSystem]: CAN drive on vcan0, link timeout"
+        " 100 ms[0m\n"
+        "[taskset-3] [31m[ERROR] [1797585946.901534979] [amr_can_hw.CanSystem]: on_error: ECU"
+        " link timeout\x1b[0m\n"
+        "[ecu_sim-1] ecu_sim: steps=65464 overruns=1 max_late_us=103704.9 state=READY\n",
+        encoding="utf-8",
+    )
+    ev = launch_events(log)
+    assert ev["host_errors"] == [{"t": 1797585946.901534979, "reason": "ECU link timeout"}]
+    assert ev["link_timeout_ms"] == 100
+    assert ev["ecu_sim"] == {
+        "steps": 65464,
+        "overruns": 1,
+        "max_late_us": 103704.9,
+        "state": "READY",
+    }

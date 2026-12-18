@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import resource
 import shutil
 import signal
@@ -294,6 +295,33 @@ def run_cell(cell: Cell, args: argparse.Namespace, cm: ControllerManager, raw: P
 
 ANALYSIS_REASONS = ("SCHED_FIFO requested", "RT threads found", "loop ran at")
 
+_HOST_ERROR = re.compile(
+    r"\[(?:ERROR|FATAL)\] \[(\d+\.\d+)\] \[amr_can_hw\.CanSystem\]: on_error: ([^\x1b\n]*)"
+)
+_LINK_TIMEOUT = re.compile(r"\[amr_can_hw\.CanSystem\]: CAN drive on \S+, link timeout (\d+) ms")
+_ECU_SUMMARY = re.compile(r"ecu_sim: (steps=[^\x1b\n]*)")
+
+
+def launch_events(log: Path) -> dict[str, Any]:
+    """From a can-mode launch log: the hardware interface's on_error calls (ROS log time,
+    the system clock), its link timeout and the ECU simulator's exit summary."""
+    text = log.read_text(encoding="utf-8", errors="replace")
+    out: dict[str, Any] = {
+        "host_errors": [{"t": float(t), "reason": r.strip()} for t, r in _HOST_ERROR.findall(text)]
+    }
+    if m := _LINK_TIMEOUT.search(text):
+        out["link_timeout_ms"] = int(m.group(1))
+    if found := _ECU_SUMMARY.findall(text):
+        summary: dict[str, Any] = {}
+        for kv in found[-1].split():
+            k, _, v = kv.partition("=")
+            try:
+                summary[k] = float(v) if "." in v else int(v)
+            except ValueError:
+                summary[k] = v
+        out["ecu_sim"] = summary
+    return out
+
 
 def analyze_cell(cell: Cell, result: dict, args: argparse.Namespace) -> dict:
     """(Re)compute every statistic of a measured cell from its raw files."""
@@ -323,6 +351,15 @@ def analyze_cell(cell: Cell, result: dict, args: argparse.Namespace) -> dict:
         # Only the measured interval: the capture also covers start-up (the enable
         # sequence sends a zero command every 10 ms) and shutdown.
         window = loop_jitter.wall_window(run, args.warmup)
+        if (d / "launch.log").exists():
+            result.update(launch_events(d / "launch.log"))
+            trips = [e["t"] for e in result["host_errors"] if e["t"] <= window[1]]
+            if trips:
+                # After on_error the interface stops transmitting (fail-safe): the bus
+                # statistics end there, the loop ones cover the whole interval.
+                end = max(trips[0], window[0])
+                result["host_trip_s"] = end - window[0]
+                window = (window[0], end)
         result["bus_window_s"] = list(window)
         frames = can_log.read_log(d / "candump.log")
         result["bus"] = bus_timing.analyze(frames, args.bitrate, window)
@@ -364,6 +401,8 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
             for t in proc["rt_threads"]
         ]
         status = r["status"] + (f": {r['reason']}" if r.get("reason") else "")
+        if "host_trip_s" in r:
+            status += f", host trip at {r['host_trip_s']:.1f} s (notes)"
         lines.append(
             f"| {c.name} | {status} | {lp['cycles']:,} | {_fmt(p['p50'])} / {_fmt(p['p99'])} /"
             f" {_fmt(p['max'])} | {_fmt(j['p99'])} / {_fmt(j['p999'])} / {_fmt(j['max'])} |"
@@ -385,8 +424,8 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
             "",
             "| Cell | Command latency p50 / p99 / max (µs) | ECU response p50 / p99 / max (µs)"
             " | WHEEL_CMD period p99 / max (µs) | Bus load mean / max (%) | E2E failures"
-            " | Sequence gaps |",
-            "|---|---|---|---|---|---|---|",
+            " | Sequence gaps | ECU sim overruns / max late (µs), whole run |",
+            "|---|---|---|---|---|---|---|---|",
         ]
         for c in can_rows:
             r = results[c.name]
@@ -395,6 +434,7 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
             er = b.get("ecu_response_us")
             wp = b.get("wheel_cmd_period_us")
             bl = b.get("bus_load_pct")
+            es = r.get("ecu_sim")
             lines.append(
                 f"| {c.name} | "
                 + (f"{_fmt(cl['p50'])} / {_fmt(cl['p99'])} / {_fmt(cl['max'])}" if cl else "-")
@@ -404,7 +444,32 @@ def render(cells: list[Cell], results: dict[str, dict], meta: dict, figure: str 
                 + (f"{_fmt(wp['p99'])} / {_fmt(wp['max'])}" if wp else "-")
                 + " | "
                 + (f"{bl['mean']:.1f} / {bl['max']:.1f}" if bl else "-")
-                + f" | {b['e2e_failures']} | {b['wheel_cmd_sequence_gaps']} |"
+                + f" | {b['e2e_failures']} | {b['wheel_cmd_sequence_gaps']} | "
+                + (f"{es['overruns']} / {_fmt(es['max_late_us'])}" if es else "-")
+                + " |"
+            )
+        tripped = [c for c in can_rows if "host_trip_s" in results[c.name]]
+        if tripped:
+            lines += ["", "Notes:", ""]
+        for c in tripped:
+            r = results[c.name]
+            es = r.get("ecu_sim") or {}
+            no_rt = "; it has no RT priority in FIFO-off cells" if not c.fifo else ""
+            reason = r["host_errors"][0]["reason"] if r.get("host_errors") else "on_error"
+            lines.append(
+                f"- {c.name}: {reason} {r['host_trip_s']:.1f} s into the measured interval."
+                + (
+                    f" The ECU simulator ran {es['max_late_us'] / 1000:.0f} ms late"
+                    f" ({es.get('overruns')} overrun{'s' if es.get('overruns') != 1 else ''}"
+                    f" in the run){no_rt}."
+                    if es.get("max_late_us")
+                    else ""
+                )
+                + f" The host's {r.get('link_timeout_ms', '?')} ms link timeout caught the"
+                " silence; the hardware interface went to its error state and stopped"
+                " transmitting (the designed fail-safe; it does not recover by itself). Bus"
+                " statistics cover the interval up to the trip; the loop statistics cover the"
+                " whole interval, after the trip without CAN I/O."
             )
     host = meta.get("host", {})
     extra = meta.get("extra", {})
