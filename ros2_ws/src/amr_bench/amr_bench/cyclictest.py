@@ -24,7 +24,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import resource
 import shutil
 import subprocess
@@ -35,7 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from amr_bench import metadata, plots
-from amr_bench.run_m4 import STRESS_CMD, Proc
+from amr_bench.run_m4 import STRESS_CMD, Proc, sched_snapshot
 from amr_bench.stats import nearest_rank
 
 
@@ -112,20 +111,22 @@ def run_cell(cell: CtCell, args: argparse.Namespace, raw: Path) -> dict[str, Any
             dur = int(args.duration + 30)
             stress = Proc([*STRESS_CMD, "--timeout", f"{dur}s"], d / "stress.log")
             time.sleep(args.stress_lead)
-        with (d / "stdout.txt").open("w", encoding="utf-8") as out:
-            rc = subprocess.run(
-                cmd, stdout=out, stderr=subprocess.STDOUT, timeout=args.duration + 60, check=False
-            ).returncode
-        result["returncode"] = rc
-    except subprocess.TimeoutExpired:
-        result["returncode"] = None
+        ct = Proc(cmd, d / "stdout.txt")
+        # The measurement threads' policy, priority and CPU, read from /proc while they run.
+        deadline = time.monotonic() + args.snapshot_after
+        while ct.alive() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        if ct.alive():
+            result["sched"] = sched_snapshot(ct.p.pid, ("cyclictest",))
+        try:
+            result["returncode"] = ct.p.wait(timeout=args.duration + 60)
+        except subprocess.TimeoutExpired:
+            result["returncode"] = None
+        ct.stop()
     finally:
         if stress is not None:
             stress.stop()
     return analyze_cell(cell, result, args)
-
-
-_SUMMARY = re.compile(r"T:\s*(\d+)\s+\(\s*(\d+)\)\s+P:\s*(\d+)\s+I:\s*(\d+)\s+C:\s*(\d+)")
 
 
 def hist_percentile(hist: dict[int, int], total: int, q: float) -> float | None:
@@ -158,11 +159,49 @@ def thread_stats(t: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def check_policy(
+    cell: CtCell, doc: dict[str, Any], sched: dict[str, Any] | None, args: argparse.Namespace
+) -> tuple[str | None, str]:
+    """(failure reason or None, how it was checked). With --quiet and a histogram cyclictest
+    prints no per-thread summary, so the evidence is /proc, read while it ran, or else its
+    JSON: the command line it ran and its exit code (a thread that cannot get its policy and
+    priority makes it exit with 'FATAL: timerthread<n>: failed to set priority')."""
+    n = len(args.cpus)
+    if sched:
+        rt = [t for proc in sched.values() for t in proc["rt_threads"]]
+        if cell.policy == "fifo":
+            prios = sorted({t["rt_priority"] for t in rt})
+            cpus = sorted(t["last_cpu"] for t in rt)
+            if len(rt) != n or prios != [args.priority]:
+                return (
+                    f"{len(rt)} SCHED_FIFO threads at {prios}, not {n} at {args.priority}",
+                    "/proc",
+                )
+            if cpus != sorted(args.cpus):
+                return f"SCHED_FIFO threads on CPUs {cpus}", "/proc"
+        elif rt:
+            return f"{len(rt)} real-time threads although SCHED_OTHER was asked for", "/proc"
+        return None, "/proc"
+    how = "cyclictest's command line and exit code"
+    cmdline = str(doc.get("cmdline:") or doc.get("cmdline") or "")
+    if doc.get("return_code") not in (0, None):
+        return f"cyclictest returned {doc.get('return_code')}", how
+    opts = cmdline.split()
+    if cell.policy == "fifo" and f"--priority={args.priority}" not in opts:
+        return f"command line has no --priority={args.priority}", how
+    if cell.policy == "other" and (
+        "--policy=other" not in opts or any(o.startswith(("--priority", "-p")) for o in opts)
+    ):
+        return "command line does not ask for SCHED_OTHER alone", how
+    return None, how
+
+
 def analyze_cell(cell: CtCell, result: dict[str, Any], args: argparse.Namespace) -> dict:
     """(Re)compute a measured cell's statistics from its raw files."""
     if "raw_dir" not in result:
         return result
-    result = {k: v for k, v in result.items() if k not in ("threads", "reason", "summary")}
+    drop = ("threads", "reason", "summary", "checked_by")
+    result = {k: v for k, v in result.items() if k not in drop}
     result["status"] = "ok"
     d = Path(result["raw_dir"])
     stdout = (d / "stdout.txt").read_text(encoding="utf-8", errors="replace")
@@ -180,15 +219,10 @@ def analyze_cell(cell: CtCell, result: dict[str, Any], args: argparse.Namespace)
     threads = [thread_stats(doc["thread"][k]) for k in sorted(doc["thread"], key=int)]
     result["threads"] = threads
     result["rt_tests_version"] = doc.get("rt_test_version") or doc.get("rt_test_version:")
-    summary = [
-        {"thread": int(m[0]), "tid": int(m[1]), "priority": int(m[2]), "cycles": int(m[4])}
-        for m in _SUMMARY.findall(stdout)
-    ]
-    result["summary"] = summary
-    want = args.priority if cell.policy == "fifo" else 0
-    if not summary or any(s["priority"] != want for s in summary):
-        got = sorted({s["priority"] for s in summary})
-        result.update(status="failed", reason=f"thread priority {got or 'unknown'}, not {want}")
+    reason, how = check_policy(cell, doc, result.get("sched"), args)
+    result["checked_by"] = how
+    if reason:
+        result.update(status="failed", reason=reason)
     elif sorted(t["cpu"] for t in threads) != sorted(args.cpus):
         result.update(status="failed", reason=f"threads on CPUs {[t['cpu'] for t in threads]}")
     expected = args.duration * 1e6 / args.interval_us
@@ -221,15 +255,15 @@ def render(cells: list[CtCell], results: dict[str, dict], meta: dict, figure: st
         ' (shown as "> range") and the maximum is exact.',
         "",
         "| Cell | Status | CPU | Cycles | min / p50 / p99 / p99.9 / p99.99 / max (µs)"
-        " | Beyond histogram |",
-        "|---|---|---|---|---|---|",
+        " | Beyond histogram | Policy checked from |",
+        "|---|---|---|---|---|---|---|",
     ]
     for c in cells:
         r = results[c.name]
         status = r["status"] + (f": {r['reason']}" if r.get("reason") else "")
         threads = r.get("threads") or []
         if not threads:
-            lines.append(f"| {c.label(prio)} | {status} | | | | |")
+            lines.append(f"| {c.label(prio)} | {status} | | | | | |")
             continue
         for t in threads:
             vals = " / ".join(
@@ -238,7 +272,7 @@ def render(cells: list[CtCell], results: dict[str, dict], meta: dict, figure: st
             )
             lines.append(
                 f"| {c.label(prio)} | {status} | {t['cpu']} | {t['cycles']:,} | {vals}"
-                f" | {t['beyond_histogram']:,} |"
+                f" | {t['beyond_histogram']:,} | {r.get('checked_by', '')} |"
             )
     lines += [
         "",
@@ -380,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--duration", type=float, default=60.0, help="s per cell")
     ap.add_argument("--hist-us", type=int, default=20000, help="histogram range")
     ap.add_argument("--stress-lead", type=float, default=3.0, help="s of stress before")
+    ap.add_argument("--snapshot-after", type=float, default=3.0, help="s, /proc snapshot")
     ap.add_argument("--out", type=Path, required=True, help="results/<name> (no suffix)")
     ap.add_argument("--raw", type=Path, help="default: results/raw/<name>")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
