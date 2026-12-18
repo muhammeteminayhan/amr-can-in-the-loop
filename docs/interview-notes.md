@@ -65,7 +65,7 @@ Her milestone sonunda: verilen tasarım kararları, alternatifleri, neden bunu s
    robotun kendi kendine tekrar hareket etmesi demek. Reset bilinçli bir operatör eylemi
    olmalı ve sadece duran sistemde kabul edilmeli.
 
-## M3 — ros2_control donanım arayüzü (kısmi)
+## M3 — ros2_control donanım arayüzü
 
 **Kararlar**
 - **Protokol mantığı ROS'tan ayrı (`DriveClient`).** Plugin ince bir kabuk; enkoder açma,
@@ -99,3 +99,88 @@ Her milestone sonunda: verilen tasarım kararları, alternatifleri, neden bunu s
 3. *Tekerlek hızını neden host saatine göre değil ECU zaman damgasına göre hesaplıyorsun?* —
    Host'ta çerçeve alım zamanı soket kuyruğu ve zamanlayıcı yüzünden titrer; ECU örnekleme
    zamanı (100 µs çözünürlük) gerçek ölçüm anı. Böylece host jitter'ı hız tahminine girmiyor.
+
+**M3 tamamlanırken (vcan ile ilk koşu)**
+- vcan üzerindeki uçtan uca test iki hata buldu: can modunda `ecu_status_broadcaster` hiç
+  başlatılmıyordu (launch'taki `OnProcessExit` eylem listesinin kopyasını alıyor, spawner
+  listeye sonradan eklenmişti) ve mock testi controller'ın kendi `update_rate` değerini
+  cm'ninki sanıyordu. Ders: bellek içi testler protokolü, gerçek soket testleri ise
+  entegrasyonu (launch, parametreler) yakalıyor; ikisi de gerekli.
+
+## M1 — Robot + Gazebo modu
+
+**Kararlar**
+- **Fortress'e özgü her şey `amr_gazebo`'da.** `amr_description` simülatörden bağımsız;
+  aynı makrolar mock, gz ve can modlarında kullanılıyor. Jazzy/Harmonic'e geçişte sadece bu
+  paket değişir.
+- **gz modu "ideal sürüş" referansı:** gz_ros2_control doğrudan eklem hızını uyguluyor. M6'da
+  CAN zinciri bununla karşılaştırılacak (gz / can / can + %5 kayıp).
+- **Headless test:** `-s --headless-rendering` ile sunucu tek başına; GPU LiDAR için EGL
+  yeterli. Test koridor duvarlarını LiDAR'da ~1.1 m'de görüyor ve 0.5 m/s komutla odometrinin
+  ilerlediğini doğruluyor.
+- **Dünya özgün:** 2.2 m koridor, iki oda, yan koridor, koridoru daraltan dolap (Nav2 için
+  zorlayıcı nokta).
+- Kaynaktan doğrulanan tuzak: Humble spawner'da `-t` zaman aşımı değil `--controller-type`.
+  "60" tipinde controller yüklemeye çalışınca Gazebo içindeki cm istisna fırlatıp çöktü.
+
+**Sorular**
+1. *base_footprint ile base_link farkı?* — REP 120: base_footprint zemindeki izdüşüm (2D
+   navigasyon bu çerçeveyi kullanır), base_link gövdeye bağlı (burada teker aks yüksekliği).
+2. *Sim zamanı ile ECU'nun duvar saati nasıl uyuşuyor?* — ECU simülatörü gerçek donanım gibi
+   duvar saatinde koşuyor; Gazebo sim zamanında. RTF ≈ 1 şart; M6'da RTF ölçülüp raporlanıyor
+   (D4).
+3. *Sürtünmesiz sabit küre caster neden?* — Döner caster modellemek fizik adımını
+   zorlaştırıyor; ölçmek istediğimiz şey sürüş zinciri. Sınırlama README'de belirtilecek.
+
+## M5 — Güvenlik + hata enjeksiyonu
+
+**Kararlar**
+- **Her FMEA satırına bir otomatik test** (`amr_fmea_tests`): host istemcisi, e-stop gönderici,
+  veri yolu zamanlama modelli hata enjektörü ve gerçek ECU çekirdeği simüle saatte. Sonuçlar
+  deterministik (tohumlu) ve milisaniye hassasiyetinde; donanım ölçümü değil, bunu her yerde
+  açıkça yazıyorum.
+- **E-stop CAN'de ayrı soket + en yüksek öncelik (0x010), 50 ms'de bir tekrar.** Mandallı;
+  bırakma sadece duran tekerde, bıraktıktan sonra READY'e döner, kendiliğinden ENABLED olmaz.
+- **Fail-safe kabul:** CRC'si doğru ama sayacı sıra dışı bir e-stop isteği yine de kabul
+  ediliyor (yanlış durma güvenli, kaçan durma değil). Bırakma isteği tam E2E kontrolü
+  istiyor. Bunu testler buldu: gönderici yeniden başlayınca ilk e-stop 50 ms gecikiyordu.
+- **Bilinen sınırlama (E5):** 0x010'dan yüksek öncelikli bir "babbling" düğüm e-stop'u da
+  engeller. Robot yine komut zaman aşımıyla duruyor (523 ms), ama bu yüzden gerçek robotta
+  e-stop kablolu devre + STO olmalı. Bu katman ISO 3691-4 fikirlerini yazılımda modelliyor,
+  sertifikalı değil.
+- **safety_supervisor:** diff_drive_controller'dan önceki son kapı: girdi yok / 200 ms'den eski
+  / NaN / e-stop → sıfır; hız zarfına kırpma.
+
+**Sorular**
+1. *1 m/s'de durma mesafesi ne?* — Simülasyonda 228 mm (kilitleme 1 ms, durma 453 ms; 30 rad/s²
+   yavaşlama, kategori 1). Gerçekte kayma ve yük ile daha uzun; sayı modelin sınırıyla birlikte
+   söylenmeli.
+2. *E-stop'u neden ROS topic'i değil de CAN üzerinden ayrı soketle gönderiyorsun?* — Kontrol
+   yolundan bağımsızlık (çeşitlilik): cm takılsa ya da host hâlâ komut bassa bile (E3) ECU
+   durduruyor. Ama aynı veri yolunu paylaştığı için tam bağımsız değil → kablolu STO.
+3. *CRC-8 neden yetmeyebilir?* — Rastgele çok bitli hataların ~1/256'sını kaçırır (CAN'in
+   CRC-15'ini de geçenler arasında). Sayaç + zaman aşımı + hata oranı izleyici birlikte
+   kullanılıyor; artık risk FMEA'da yazılı.
+
+## M4 — Zamanlama (araçlar hazır, tam ölçüm bekliyor)
+
+**Kararlar**
+- Stok Humble `ros2_control_node` (2.54.4) sabit ızgarada uyuyor (`next += period;
+  sleep_until`). `loop_probe` her update'te CLOCK_MONOTONIC damgası alıyor: periyot,
+  |jitter| ve ızgaraya göre gecikme (alt sınır) hesaplanıyor; yüzdelikler nearest-rank.
+- Ölçüm koşucusu FIFO'nun gerçekten verilip verilmediğini /proc'tan okuyor; istenip
+  verilmemişse hücre "failed", önkoşulu eksikse "not run (sebep)" — sessizce yanlış sayı yok.
+- İlk koşu gerçek bir hata buldu: `update_rate` launch argümanı cm'ye hiç ulaşmıyordu
+  (rclcpp `/**` parametrelerini düğüme özel YAML'dan önce uyguluyor). 250/500 Hz hücreleri
+  aslında 100 Hz koşmuştu; koşucu artık medyan periyot hedeften %10 saparsa hücreyi
+  başarısız sayıyor.
+
+**Sorular**
+1. *PREEMPT_RT olmayan çekirdekte SCHED_FIFO ne kazandırır?* — Normal görevlerin önüne geçer,
+   ama kesme işleyicileri ve çekirdek içi kritik bölgeler yine gecikme yaratır; uç değerler
+   (max) RT çekirdekteki kadar sınırlı olmaz. Bunu ölçüp tabloda göstermek planın parçası.
+2. *Periyot jitter'ı ile uyanma gecikmesi farkı?* — Sabit ızgarada geç kalan bir döngüden
+   sonraki döngü erken gelir; periyot iki kez sapar ama ızgaraya göre gecikme bir kez. İkisini
+   ayrı raporluyorum.
+3. *Ölçüm neden CPU'ya sabitlenmiş?* — P-core / E-core karışık işlemcide çekirdek değişimi ve
+   frekans farkı jitter'a karışır; sabitleme ve governor bilgisi metadata'da.
