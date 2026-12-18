@@ -388,7 +388,10 @@ def reanalyze(args: argparse.Namespace, argv: list[str] | None) -> int:
     for k in ("cpus", "interval_us", "hist_us", "priority"):
         setattr(args, k, extra[k])
     args.duration = extra["duration_s"]
-    cells = [CtCell.from_name(n) for n in extra["cells"]]
+    # The metadata's keys are sorted: restore the measuring order (SCHED_OTHER first).
+    cells = sorted(
+        (CtCell.from_name(n) for n in extra["cells"]), key=lambda c: (c.policy == "fifo", c.stress)
+    )
     results = {c.name: analyze_cell(c, extra["cells"][c.name], args) for c in cells}
     extra["cells"] = results
     # A reanalysis of a reanalysis still names the run that measured.
