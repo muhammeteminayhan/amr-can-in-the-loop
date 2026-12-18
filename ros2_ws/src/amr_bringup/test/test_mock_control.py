@@ -1,9 +1,14 @@
 """Controller chain on mock hardware: Twist in, odometry and TF out.
 
 Checks that the command chain (plain Twist on cmd_vel_unstamped), the controller
-configuration and the TF tree work before any simulator or CAN is involved.
+configuration and the TF tree work before any simulator or CAN is involved. Also checks
+that the loop_probe controller records the real controller-manager loop (functional
+check only; timing numbers come from M4 runs, not from this test).
 """
 
+import os
+import shutil
+import tempfile
 import time
 import unittest
 
@@ -11,6 +16,7 @@ import launch_testing
 import launch_testing.actions
 import pytest
 import rclpy
+from controller_manager_msgs.srv import ListControllers, SwitchController
 from geometry_msgs.msg import Twist
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription
@@ -21,6 +27,8 @@ from nav_msgs.msg import Odometry
 from sensor_msgs.msg import JointState
 from tf2_ros import Buffer, TransformListener
 
+PROBE_CSV = os.path.join(tempfile.mkdtemp(prefix="amr_probe_"), "loop_probe.csv")
+
 
 @pytest.mark.launch_test
 def generate_test_description():
@@ -28,7 +36,7 @@ def generate_test_description():
         PythonLaunchDescriptionSource(
             PathJoinSubstitution([FindPackageShare("amr_bringup"), "launch", "control.launch.py"])
         ),
-        launch_arguments={"hw": "mock"}.items(),
+        launch_arguments={"hw": "mock", "loop_probe_csv": PROBE_CSV}.items(),
     )
     return LaunchDescription([control, launch_testing.actions.ReadyToTest()])
 
@@ -102,9 +110,56 @@ class TestMockControl(unittest.TestCase):
                 f"missing TF {parent} -> {child}",
             )
 
+    def call(self, client, request, timeout=10.0):
+        self.assertTrue(client.wait_for_service(timeout_sec=timeout), client.srv_name)
+        future = client.call_async(request)
+        end = time.monotonic() + timeout
+        while not future.done() and time.monotonic() < end:
+            rclpy.spin_once(self.node, timeout_sec=0.05)
+        self.assertTrue(future.done(), f"{client.srv_name} timed out")
+        return future.result()
+
+    def test_loop_probe_records_the_controller_manager_loop(self):
+        lister = self.node.create_client(ListControllers, "/controller_manager/list_controllers")
+        switcher = self.node.create_client(
+            SwitchController, "/controller_manager/switch_controller"
+        )
+
+        def probe_state():
+            res = self.call(lister, ListControllers.Request())
+            states = {c.name: c.state for c in res.controller}
+            return states.get("loop_probe")
+
+        end = time.monotonic() + 60.0
+        while probe_state() != "active" and time.monotonic() < end:
+            self.spin_for(0.5)
+        self.assertEqual(probe_state(), "active")
+        self.spin_for(2.0)
+
+        req = SwitchController.Request()
+        req.deactivate_controllers = ["loop_probe"]
+        req.strictness = SwitchController.Request.STRICT
+        self.assertTrue(self.call(switcher, req).ok)
+        self.assertTrue(self.wait_for(lambda: os.path.exists(PROBE_CSV), 10.0), "no CSV")
+        self.spin_for(0.5)  # let the file be flushed and closed
+
+        with open(PROBE_CSV) as f:
+            lines = f.read().splitlines()
+        self.assertTrue(lines[0].startswith("# loop_probe"), lines[0])
+        self.assertIn("update_rate_hz=100", lines[0])
+        self.assertEqual(lines[1], "mono_ns,cm_time_ns,period_ns")
+        mono = [int(line.split(",")[0]) for line in lines[2:]]
+        self.assertGreater(len(mono), 150, "2 s at 100 Hz")
+        self.assertEqual(mono, sorted(mono))
+        mean_ms = (mono[-1] - mono[0]) / 1e6 / (len(mono) - 1)
+        self.assertAlmostEqual(mean_ms, 10.0, delta=1.0)
+
 
 @launch_testing.post_shutdown_test()
 class TestShutdown(unittest.TestCase):
+    def test_cleanup(self):
+        shutil.rmtree(os.path.dirname(PROBE_CSV), ignore_errors=True)
+
     def test_exit_codes(self, proc_info):
         # Spawners exit 0; long-running nodes are stopped by launch (SIGINT -> 0 or -2).
         launch_testing.asserts.assertExitCodes(proc_info, allowable_exit_codes=[0, -2, -15])

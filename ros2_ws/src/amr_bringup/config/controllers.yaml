@@ -11,6 +11,23 @@ controller_manager:
     diff_drive_controller:
       type: diff_drive_controller/DiffDriveController
 
+    ecu_status_broadcaster:  # can mode only (needs the ECU gpio interfaces)
+      type: amr_controllers/EcuStatusBroadcaster
+
+    loop_probe:  # M4 timing runs only
+      type: amr_controllers/LoopProbe
+
+ecu_status_broadcaster:
+  ros__parameters:
+    gpio_name: ecu
+    hardware_id: amr_drive
+    publish_rate: 2.0
+
+loop_probe:
+  ros__parameters:
+    max_samples: 400000  # > 10 min at 500 Hz
+    output_csv: ""       # set by control.launch.py loop_probe_csv:=...
+
 diff_drive_controller:
   ros__parameters:
     left_wheel_names: ["left_wheel_joint"]
