@@ -80,4 +80,18 @@
       </imu>
     </sensor>
   </gazebo>
+
+  <!-- Ground truth for the M6 metrics (path length, clearance, collisions): the model's
+       world pose. Bridged to /ground_truth/odom; nothing in the robot's own stack reads it. -->
+  <gazebo>
+    <plugin filename="ignition-gazebo-odometry-publisher-system"
+            name="ignition::gazebo::systems::OdometryPublisher">
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <odom_topic>/ground_truth/odom</odom_topic>
+      <tf_topic>/ground_truth/tf</tf_topic>
+      <dimensions>2</dimensions>
+    </plugin>
+  </gazebo>
 </robot>

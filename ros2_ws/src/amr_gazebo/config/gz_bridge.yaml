@@ -1,4 +1,5 @@
 # ros_gz_bridge: Gazebo -> ROS only (the drive goes through gz_ros2_control).
+# /ground_truth/odom is for the bench metrics only.
 - ros_topic_name: /clock
   gz_topic_name: /clock
   ros_type_name: rosgraph_msgs/msg/Clock
@@ -13,4 +14,9 @@
   gz_topic_name: /imu
   ros_type_name: sensor_msgs/msg/Imu
   gz_type_name: ignition.msgs.IMU
+  direction: GZ_TO_ROS
+- ros_topic_name: /ground_truth/odom
+  gz_topic_name: /ground_truth/odom
+  ros_type_name: nav_msgs/msg/Odometry
+  gz_type_name: ignition.msgs.Odometry
   direction: GZ_TO_ROS
