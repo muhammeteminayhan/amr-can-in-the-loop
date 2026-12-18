@@ -42,6 +42,9 @@ void usage() {
 bool parse(int argc, char** argv, Args& a) {
   for (int i = 1; i < argc; ++i) {
     const std::string k = argv[i];
+    if (k == "--ros-args") {
+      break;  // appended by launch_ros; this process is not a ROS node
+    }
     auto val = [&](const char* name) -> const char* {
       if (i + 1 >= argc) {
         std::fprintf(stderr, "missing value for %s\n", name);
