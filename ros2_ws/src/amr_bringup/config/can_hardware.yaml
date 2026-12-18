@@ -1,0 +1,8 @@
+# can mode: the drive hardware starts unconfigured (no socket, no torque).
+# scripts/drive_enable.py configures and activates it on purpose, retrying while the
+# CAN interface or the ECU is not ready. Without this, Humble's controller manager
+# throws at start-up (and the whole control stack dies) if either is missing.
+controller_manager:
+  ros__parameters:
+    hardware_components_initial_state:
+      unconfigured: ["amr_drive"]

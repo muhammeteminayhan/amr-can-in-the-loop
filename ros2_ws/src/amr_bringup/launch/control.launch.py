@@ -1,8 +1,10 @@
 """robot_state_publisher + controller_manager + controllers, without a simulator.
 
 hw:=mock  mock_components/GenericSystem
-hw:=can   amr_can_hw/CanSystem on `can_interface` (ECU and bridge started elsewhere);
-          also spawns ecu_status_broadcaster (ECU health on /diagnostics)
+hw:=can   amr_can_hw/CanSystem on `can_interface` (ECU and bridge started elsewhere).
+          The hardware starts unconfigured; drive_enable configures and activates it
+          (retrying), then the controllers are spawned, including ecu_status_broadcaster
+          (ECU health on /diagnostics).
 
 Timing knobs (M4): update_rate, thread_priority (SCHED_FIFO, needs an rtprio limit),
 lock_memory, cpu (taskset CPU list for the controller manager process), and
@@ -12,7 +14,7 @@ loop_probe_csv (spawns the loop_probe controller and writes its samples there).
 import os
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction, RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction, RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -61,18 +63,21 @@ def _setup(context):
         "lock_memory": arg("lock_memory").lower() == "true",
     }
     cpu = arg("cpu")
+    cm_params = [{"robot_description": robot_description}, arg("controllers")]
+    if hw == "can":
+        cm_params.append(
+            PathJoinSubstitution([FindPackageShare("amr_bringup"), "config", "can_hardware.yaml"])
+        )
     cm = Node(
         package="controller_manager",
         executable="ros2_control_node",
-        parameters=[{"robot_description": robot_description}, arg("controllers"), cm_overrides],
+        parameters=[*cm_params, cm_overrides],
         prefix=f"taskset -c {cpu}" if cpu else None,
         output="screen",
     )
 
     jsb = _spawner("joint_state_broadcaster")
-    after_jsb = [_spawner("diff_drive_controller")]
-    if hw == "can":
-        after_jsb.append(_spawner("ecu_status_broadcaster"))
+    drive = [_spawner("diff_drive_controller")]
     probe_csv = arg("loop_probe_csv")
     if probe_csv:
         # Parameter file next to the CSV (no stray temp files); the spawner loads it.
@@ -80,14 +85,38 @@ def _setup(context):
         param_file = os.path.abspath(probe_csv) + ".params.yaml"
         with open(param_file, "w") as f:
             f.write(f'loop_probe:\n  ros__parameters:\n    output_csv: "{probe_csv}"\n')
-        after_jsb.append(_spawner("loop_probe", ["--param-file", param_file]))
+        drive.append(_spawner("loop_probe", ["--param-file", param_file]))
+
+    after_jsb = RegisterEventHandler(OnProcessExit(target_action=jsb, on_exit=drive))
+    if hw != "can":
+        return [rsp, cm, jsb, after_jsb]
+
+    # can: the hardware starts unconfigured. drive_enable configures and activates it
+    # (retrying); only then do its interfaces exist for the broadcasters and the drive
+    # controller.
+    drive.append(_spawner("ecu_status_broadcaster"))
+    enable = Node(
+        package="amr_bringup",
+        executable="drive_enable",
+        arguments=["--timeout", arg("enable_timeout")],
+        output="screen",
+    )
     return [
         rsp,
         cm,
-        jsb,
-        # Start the other controllers after the joint state broadcaster is up.
-        RegisterEventHandler(OnProcessExit(target_action=jsb, on_exit=after_jsb)),
+        enable,
+        RegisterEventHandler(OnProcessExit(target_action=enable, on_exit=_if_ok([jsb]))),
+        after_jsb,
     ]
+
+
+def _if_ok(actions):
+    def handler(event, _context):
+        if event.returncode == 0:
+            return actions
+        return [LogInfo(msg="drive not enabled: controllers not started")]
+
+    return handler
 
 
 def generate_launch_description():
@@ -107,6 +136,7 @@ def generate_launch_description():
             DeclareLaunchArgument("lock_memory", default_value="false"),
             DeclareLaunchArgument("cpu", default_value="", description="taskset CPU list"),
             DeclareLaunchArgument("loop_probe_csv", default_value=""),
+            DeclareLaunchArgument("enable_timeout", default_value="15", description="s, can"),
             OpaqueFunction(function=_setup),
         ]
     )
