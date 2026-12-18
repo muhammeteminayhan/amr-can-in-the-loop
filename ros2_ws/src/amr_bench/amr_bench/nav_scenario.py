@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import json
 import math
 import re
@@ -45,7 +46,7 @@ STAMPED = {
 }
 # Nodes whose use_sim_time is expected to be false or unanswered, and why.
 NODE_NOTES = {
-    "ecu_sim_gz": "the ECU runs on the wall clock like hardware (PLAN D4)",
+    "ecu_sim_gz": "reads /clock itself: the ECU loop is in lockstep with Gazebo",
     "gz_ros2_control": "plugin-internal node: fetches robot_description, publishes nothing",
     "bt_navigator_navigate_to_pose_rclcpp_node": "BT helper node, spun only while a BT runs",
     "bt_navigator_navigate_through_poses_rclcpp_node": "BT helper node, spun only while a BT runs",
@@ -68,11 +69,23 @@ def verify_lock(goals: Path) -> str | None:
     return digest
 
 
-def launch_cmd(args: argparse.Namespace, seed: int) -> list[str]:
+def launch_cmd(args: argparse.Namespace, seed: int, injector_stats: Path) -> list[str]:
     cmd = ["ros2", "launch", "amr_navigation", "sim_nav.launch.py", f"drive:={args.drive}"]
     if args.drive == "can":
-        cmd += [f"loss:={args.loss}", f"seed:={seed}"]
+        cmd += [f"loss:={args.loss}", f"seed:={seed}", f"injector_stats:={injector_stats}"]
     return cmd
+
+
+def ecu_summaries(log: Path) -> list[str]:
+    """The ECU simulator's and injector's own end-of-run lines (can drive)."""
+    if not log.exists():
+        return []
+    keep = ("ecu_sim_gz: steps=", "ecu_sim_gz: joint states", "ecu_sim_gz: t=")
+    return [
+        line.split("] ", 1)[-1].strip()[:300]
+        for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
+        if any(k in line for k in keep)
+    ]
 
 
 def yaw_of(q: Any) -> float:
@@ -204,7 +217,8 @@ def run_once(args: argparse.Namespace, k: int, goals: list[Goal], boxes: list) -
 
     seed = args.seed + k
     log = args.out / f"run{k}_launch.log"
-    launch = Proc(launch_cmd(args, seed), log)
+    injector_stats = (args.out / f"run{k}_injector.json").resolve()
+    launch = Proc(launch_cmd(args, seed, injector_stats), log)
     rclpy.init()
     node = rclpy.create_node(
         "amr_nav_scenario", parameter_overrides=[Parameter("use_sim_time", value=True)]
@@ -244,6 +258,9 @@ def run_once(args: argparse.Namespace, k: int, goals: list[Goal], boxes: list) -
                 flush=True,
             )
         result["clock_rtf"] = rtf(rec.clock)
+        # 1 Hz (wall s since the first sample, sim s): where the real-time factor drops.
+        w0 = rec.clock[0][0] if rec.clock else 0.0
+        result["clock_series"] = [(round(w - w0, 2), round(t, 3)) for w, t in rec.clock[::10]]
         result["stamp_age"] = {t: age_summary(a) for t, a in rec.ages.items()}
         result["speed_limits_seen"] = sorted({round(v, 1) for _, v in rec.speed_limits})
     finally:
@@ -258,6 +275,10 @@ def run_once(args: argparse.Namespace, k: int, goals: list[Goal], boxes: list) -
         rclpy.try_shutdown()
         launch.stop()
         result["launch_problems"], result["shutdown_crashes"] = launch_problems(log)
+        if args.drive == "can":
+            result["ecu"] = ecu_summaries(log)
+            if injector_stats.exists():
+                result["injector"] = json.loads(injector_stats.read_text(encoding="utf-8"))
     return result
 
 
@@ -270,6 +291,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=1, help="loss seed of run 0 (+k for run k)")
     ap.add_argument("--goal-timeout", type=float, default=150.0, help="s (wall) per leg")
     ap.add_argument("--ready-timeout", type=float, default=240.0, help="s (wall)")
+    ap.add_argument(
+        "--start-retries",
+        type=int,
+        default=2,
+        help="relaunches when Nav2 never becomes ready (recorded as start-up failures)",
+    )
     ap.add_argument("--world", type=Path, default=None, help="SDF for the metrics")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--repo", type=Path, default=Path.cwd())
@@ -295,17 +322,16 @@ def main(argv: list[str] | None = None) -> int:
         *(nav_share / "config" / f for f in ("nav2.yaml", "chain.yaml", "ekf.yaml")),
         *(nav_share / "maps" / f for f in ("ward.yaml", "ward.pgm", "speed_mask.pgm")),
         args.repo / "ros2_ws/src/amr_safety/config/safety.yaml",
+        args.repo / "ros2_ws/src/amr_bringup/config/controllers.yaml",
     ]
-    rc = 0
-    for k in range(args.runs):
-        res = run_once(args, k, goals, boxes)
-        (args.out / f"run{k}.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
-        if "error" in res or res["launch_problems"]:
-            print(
-                f"nav_scenario: run {k}: {res.get('error', '')} {res['launch_problems']}",
-                flush=True,
-            )
-            rc = 1
+    if args.drive == "can":
+        scenario = {0.0: "nominal", 0.01: "loss_1pct", 0.05: "loss_5pct"}[args.loss]
+        configs += [
+            args.repo / f"ros2_ws/src/amr_fault_injector/scenarios/{scenario}.yaml",
+            args.repo / "ros2_ws/src/amr_ecu_sim/config/ecu_sim.yaml",
+            args.repo / "ros2_ws/src/amr_bringup/config/can_hardware.yaml",
+        ]
+    # Collected before the runs: the commit and tree state the runs actually used.
     meta = metadata.collect(
         args.repo,
         ["python3", "-m", "amr_bench.nav_scenario", *(sys.argv[1:] if argv is None else argv)],
@@ -320,6 +346,30 @@ def main(argv: list[str] | None = None) -> int:
             "skipped_collisions": skipped,
         },
     )
+    rc = 0
+    for k in range(args.runs):
+        failures: list[dict[str, Any]] = []
+        for attempt in range(args.start_retries + 1):
+            res = run_once(args, k, goals, boxes)
+            if not str(res.get("error", "")).startswith("Nav2 not ready"):
+                break
+            # A start-up stall is not a navigation result: keep its log, relaunch.
+            log = args.out / f"run{k}_launch.log"
+            kept = args.out / f"run{k}_start{attempt}_launch.log"
+            log.replace(kept)
+            failures.append({"attempt": attempt, "error": res["error"], "log": kept.name})
+            print(
+                f"nav_scenario: run {k}: start-up failure ({res['error']}), relaunching", flush=True
+            )
+        res["start_failures"] = failures
+        (args.out / f"run{k}.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+        if "error" in res or res["launch_problems"]:
+            print(
+                f"nav_scenario: run {k}: {res.get('error', '')} {res['launch_problems']}",
+                flush=True,
+            )
+            rc = 1
+    meta["extra"]["finished_utc"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     metadata.write(meta, args.out / "meta.json")
     return rc
 
