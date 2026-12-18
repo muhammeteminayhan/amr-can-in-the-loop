@@ -255,7 +255,9 @@ def run_cell(cell: Cell, args: argparse.Namespace, cm: ControllerManager, raw: P
                         "amr_bench.cmd_latency",
                         "probe",
                         "--duration",
-                        str(args.duration),
+                        str(max(1.0, args.duration - 2.0)),  # ends before the cell
+                        "--seed",
+                        str(args.seed),
                         "--out",
                         str(d / "steps.csv"),
                     ],
@@ -444,6 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--can", default="vcan0")
     ap.add_argument("--bitrate", type=float, default=500_000.0)
     ap.add_argument("--capture", action="store_true", help="can mode: candump + cmd latency")
+    ap.add_argument("--seed", type=int, default=1, help="command-latency step timing")
     ap.add_argument("--out", type=Path, required=True, help="results/<name> (no suffix)")
     ap.add_argument("--raw", type=Path, help="default: results/raw/<name>")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
@@ -493,6 +496,7 @@ def main(argv: list[str] | None = None) -> int:
         args.repo,
         ["python3", "-m", "amr_bench.run_m4", *(sys.argv[1:] if argv is None else argv)],
         configs=[p for p in configs if p.exists()],
+        seed=args.seed if args.capture else None,
         extra={
             "duration_s": args.duration,
             "warmup_s": args.warmup,

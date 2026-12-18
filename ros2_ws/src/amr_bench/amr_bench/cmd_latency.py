@@ -1,10 +1,13 @@
 """Command latency: velocity command published -> WHEEL_CMD frame on the bus.
 
-``probe`` (a ROS node) publishes geometry_msgs/Twist at 50 Hz and steps the linear
-velocity between two values every ``step_period`` seconds, logging the wall-clock time
-of the first publish of every step (time.time(): CLOCK_REALTIME, the clock candump's
-socket timestamps use). ``analyze`` then finds, for every step, the first WHEEL_CMD on
-the bus whose left wheel command departs from the steady value before the step.
+``probe`` (a ROS node) waits for the controller's subscription, holds the first value
+for ``settle`` seconds, then publishes geometry_msgs/Twist at 50 Hz and steps the linear
+velocity between two values every ``step_period`` + U(0, ``step_jitter``) seconds
+(seeded). Each step is published at once, so steps fall at random phases of the
+controller-manager cycle (a fixed step period would lock to it). It logs the wall-clock
+time of every step (time.time(): CLOCK_REALTIME, the clock of candump's socket
+timestamps). ``analyze`` then finds, for every step, the first WHEEL_CMD on the bus whose
+left wheel command departs from the steady value before the step.
 
 The latency therefore covers DDS delivery, the wait for the next controller-manager
 cycle, diff_drive_controller and the hardware interface's write(); the frame's socket
@@ -17,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import random
 import sys
 import time
 from bisect import bisect_left
@@ -89,43 +93,58 @@ def probe(argv: list[str]) -> int:
     ap.add_argument("--step-period", type=float, default=0.5)
     ap.add_argument("--rate", type=float, default=50.0)
     ap.add_argument("--values", type=float, nargs=2, default=[0.2, 0.3])
+    ap.add_argument("--step-jitter", type=float, default=0.05, help="s, uniform")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--settle", type=float, default=1.5, help="s at the first value")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
 
     rclpy.init()
     node = rclpy.create_node("cmd_latency_probe")
     pub = node.create_publisher(Twist, args.topic, 10)
+    rng = random.Random(args.seed)
     rows: list[tuple[float, float]] = []
     msg = Twist()
-    t_end = time.monotonic() + args.duration
+    msg.linear.x = args.values[0]
+    start = time.monotonic()
+    t_end = start + args.duration
+    while pub.get_subscription_count() == 0 and time.monotonic() < start + 10.0:
+        time.sleep(0.05)  # discovery: steps before it would measure the start of motion
     next_pub = time.monotonic()
-    next_step = next_pub + args.step_period
+    next_step = next_pub + args.settle + rng.uniform(0.0, args.step_jitter)
     k = 0
     try:
         while time.monotonic() < t_end:
+            wake = min(next_pub, next_step)
             now = time.monotonic()
-            if now < next_pub:
-                time.sleep(next_pub - now)
-            step = time.monotonic() >= next_step
-            if step:
+            if now < wake:
+                time.sleep(wake - now)
+            if time.monotonic() >= next_step:
                 k += 1
-                next_step += args.step_period
-            msg.linear.x = args.values[k % 2]
-            t_wall = time.time()
-            pub.publish(msg)
-            if step:
+                msg.linear.x = args.values[k % 2]
+                t_wall = time.time()
+                pub.publish(msg)
                 rows.append((t_wall, msg.linear.x))
-            next_pub += 1.0 / args.rate
+                next_step += args.step_period + rng.uniform(0.0, args.step_jitter)
+            else:
+                pub.publish(msg)  # keep-alive: the controller's cmd_vel_timeout is 0.5 s
+                next_pub += 1.0 / args.rate
+    except KeyboardInterrupt:
+        pass  # stopped early: keep the steps so far
     finally:
-        msg.linear.x = 0.0
-        pub.publish(msg)
-        node.destroy_node()
-        rclpy.shutdown()
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w", encoding="ascii", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["t_wall", "linear_x"])
-        w.writerows(rows)
+        # Write first: after SIGINT rclpy has already shut its context down.
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("w", encoding="ascii", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["t_wall", "linear_x"])
+            w.writerows(rows)
+        try:
+            msg.linear.x = 0.0
+            pub.publish(msg)
+            node.destroy_node()
+        except Exception:  # noqa: BLE001 - context already invalid after SIGINT
+            pass
+        rclpy.try_shutdown()
     return 0
 
 
