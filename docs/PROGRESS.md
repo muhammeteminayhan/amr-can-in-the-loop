@@ -12,15 +12,16 @@ Resume here in a new session. Newest entry first.
 | M3 Hardware interface | done: lifecycle tests on simulated time + vcan e2e launch test (cmd ↔ odom) passing |
 | M4 Timing | done: results/m4_loop_mock.md, results/m4_can.md (3 rates × FIFO × stress, 60 s cells), results/m4_cyclictest.md (OS baseline), figures + metadata |
 | M5 Safety + fault injection | done on simulated time: docs/FMEA.md, `amr_fmea_tests` (F0–F10, E1–E6), results/fmea_sim.md; vcan false-trip run pending |
-| M6 Navigation, CAN in the loop | not started |
+| M6 Navigation, CAN in the loop | in progress: everything built and tested; can-mode fixes committed (455e1da, 9f30bc8); final measurement on the fixed commit pending (see Next steps) |
 | M7 Packaging | not started |
 
 ## Blockers (need the user)
 
-- SCHED_FIFO is only available in a shell where the user ran
-  `sudo prlimit --pid $$ --rtprio=90:90` (Terminal tab 0 on 2026-12-18) or after a new
-  login session (limits.d entry exists). Claude's own shell has `ulimit -r` 0: FIFO runs
-  (M5 false-trip run with an RT ECU; any cyclictest rerun) must be started from such a shell.
+- After a reboot vcan is gone: the user runs `sudo bash scripts/vcan_up.sh` (can mode,
+  `make test-vcan`). Check with `ip -br link show type vcan`.
+- SCHED_FIFO: since the re-login on 2026-12-18 Claude's shell has `ulimit -r` 90 (limits.d
+  entry). If `ulimit -r` prints 0, the user runs `sudo prlimit --pid $$ --rtprio=90:90`
+  in a terminal and starts the FIFO runs there.
 - Long measurements need an idle machine: agree a time with the user first.
 
 ## What works now
@@ -39,11 +40,49 @@ Resume here in a new session. Newest entry first.
 2. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run. M4
    showed a non-RT ECU sim can stall 104 ms under stress-ng and trip the 100 ms link
    timeout: run with the ECU sim at FIFO, and report the SCHED_OTHER case separately.
-3. M6: twist_mux + Collision Monitor + safety_supervisor chain, Nav2 in the ward world,
-   gz / can / can + 5 % loss.
+3. M6 (resume here; tell the user first: ~80 min measurement + ~15 min step bench):
+   a. vcan up (see Blockers). Verify the can-mode fixes: `results/raw/m6_tools/repro.sh
+      <out> 10 60` with `NOSTOP=1`, then `python3 results/raw/m6_tools/summary.py <out>`:
+      expect ENABLED in every try, no FAULT, WHEEL_CMD/HB_HOST = 5.00 after enable
+      (before the fix: 3.89–6.22, 1 HB_TIMEOUT, 3 never enabled: results/raw/m6_hb_repro).
+   b. Move results/raw/m6/{gz,can} to results/raw/m6/at_6b5a972/ (kept as the "before the
+      fix" evidence: gz 30/30 legs; can 24/30, run 1 HB_TIMEOUT 3.5 s after enable).
+   c. Final measurement on the fixed commit, all three conditions, same seed:
+      `results/raw/m6_tools/m6_final.sh` (gz, can loss 0, can loss 0.05; 5 runs each).
+   d. Step bench: `python3 -m amr_bench.drive_step --drive gz|can [--loss 0.05] --out
+      results/raw/m6_step/{gz,can,can5}`, then `amr_bench.drive_step_report ... --out
+      results/m6_step`.
+   e. `amr_bench.nav_report results/raw/m6/{gz,can,can5} --out results/m6_nav`; write the
+      answer to the M6 question (what the realistic drive chain changed and why) and the
+      RTF / use_sim_time / /clock-delivery findings; interview-notes M6 section (Turkish).
 4. M7: README.
 
 ## Log
+
+### 2026-12-18 — session 1, afternoon/evening (user present, then autonomous)
+- M6 built: ward map (slam_toolbox, ≤0.095 m from the SDF), locked test goals
+  (`nav_goals_test.yaml` + .lock; tuning goals separate), Nav2 MPPI + Collision Monitor
+  (stop / slow polygons) + speed filter (50 % rooms, 60 % cabinet narrowing), twist_mux →
+  Collision Monitor → safety_supervisor chain, EKF, ground truth from Gazebo.
+  `amr_bench.nav_scenario` (runs, ground-truth metrics, RTF, stamp ages, use_sim_time of
+  every node, relaunch on start-up stalls) and `nav_report`.
+- can mode in Gazebo: `ecu_sim_gz` (motor models drive Gazebo joints, encoders read them).
+  With use_sim_time Humble's ros2_control_node paces its loop with /clock, so the ECU now
+  runs in lockstep with /clock (PLAN D4 revised; a wall-clock ECU tripped CMD_TIMEOUT).
+- Final measurement at 6b5a972 (kept as "before the fix"): gz 30/30 legs, 0 contacts, one
+  Nav2 start-up stall (Fast DDS lost the controller_server change_state response; Humble's
+  lifecycle manager waits forever: relaunched and recorded). can 24/30: run 1 ECU
+  HB_TIMEOUT 3.5 s after enable, robot never moved. can + 5 % not run (cancelled to fix
+  first). Provisional: when runs succeed, gz and can navigation are nearly identical
+  (mission median 183.6 vs 177.8 s; min clearance 0.13 vs 0.15 m); RTF median 0.77 / 0.69.
+- Root cause (candump + /clock log, results/raw/m6_hb_repro): /clock stalls 0.3–1 s, then
+  bursts (398 ms of sim in 100 ms of wall); the steady-clock host heartbeat sent one frame
+  while the ECU's sim time ran 251 ms. Fixed with CanSystem `time_base: ros` (455e1da).
+  Second bug: drive_enable gave up when the controller manager did not answer before
+  /clock (3 of 10 launches never enabled), fixed in 9f30bc8. Unit tests reproduce both
+  clock cases. The post-fix repro was interrupted after 3 tries (shutdown): rerun it.
+- New bench tools (3cb2369): `clock_probe` (per-run /clock gaps and bursts),
+  `drive_step` + `drive_step_report` (step response through the command chain).
 
 ### 2026-12-18 — session 1, early afternoon (user present)
 - cyclictest baseline (`amr_bench.cyclictest`, run by the user from the rtprio shell at
