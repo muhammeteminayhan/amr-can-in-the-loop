@@ -1,0 +1,14 @@
+safety_supervisor:
+  ros__parameters:
+    rate_hz: 50.0
+    stale_timeout_s: 0.2   # tighter than diff_drive_controller's cmd_vel_timeout (0.5 s)
+    max_linear: 1.0        # same envelope as the drive controller limits
+    min_linear: -0.5
+    max_angular: 2.0
+
+estop_node:
+  ros__parameters:
+    can_interface: vcan0
+    source: button
+    period_ms: 50
+    tick_ms: 10
