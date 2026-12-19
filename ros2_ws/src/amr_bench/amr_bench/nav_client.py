@@ -41,6 +41,55 @@ class NavOutcome:
     feedback: list[tuple[float, float, float]] = field(default_factory=list)  # t, x, y (map)
 
 
+# The command chain from where controller_server's commands enter to the drive
+# controller's input: velocity_smoother -> twist_mux -> collision_monitor -> safety_supervisor.
+CHAIN_IN = "/cmd_vel_nav"
+CHAIN_OUT = "/diff_drive_controller/cmd_vel_unstamped"
+CHAIN_PROBE_W = 0.02  # rad/s; the robot turns well under 0.02 rad before it is seen
+
+
+def check_command_chain(
+    node: Any, timeout_s: float, topic_in: str = CHAIN_IN, topic_out: str = CHAIN_OUT
+) -> str | None:
+    """Sends a small turn command into `topic_in` until it comes out of `topic_out`, then
+    commands zero for 1.5 s (wall) so the chain is idle again. Catches a link that DDS
+    never connected (seen in M6: safety_supervisor's subscription matched no publisher,
+    so the drive got zeros for a whole run). Returns None when it passed, else what was
+    missing. Wall-clock timing: the chain's own timers are mixed wall and sim time."""
+    import rclpy
+    from geometry_msgs.msg import Twist
+
+    seen: list[float] = []
+    pub = node.create_publisher(Twist, topic_in, 10)
+    sub = node.create_subscription(Twist, topic_out, lambda m: seen.append(m.angular.z), 10)
+    probe, zero = Twist(), Twist()
+    probe.angular.z = CHAIN_PROBE_W
+
+    def drive(msg: Any, until: float, stop: Any = None) -> bool:
+        next_pub = 0.0
+        while time.monotonic() < until:
+            if time.monotonic() >= next_pub:
+                pub.publish(msg)
+                next_pub = time.monotonic() + 0.05
+            rclpy.spin_once(node, timeout_sec=0.01)
+            if stop is not None and stop():
+                return True
+        return False
+
+    try:
+        passed = drive(probe, time.monotonic() + timeout_s, lambda: any(w > 0.0 for w in seen))
+        drive(zero, time.monotonic() + 1.5)
+    finally:
+        node.destroy_subscription(sub)
+        node.destroy_publisher(pub)
+    if passed:
+        return None
+    return (
+        f"command chain: nothing from {topic_in} reached {topic_out} "
+        f"({len(seen)} messages, none turning)"
+    )
+
+
 class NavClient:
     """Sends one NavigateToPose goal at a time and waits for it on the node's executor."""
 

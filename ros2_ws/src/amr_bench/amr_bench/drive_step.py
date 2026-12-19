@@ -49,6 +49,7 @@ CYCLE = (
 LEAD_S = 3.0  # zero command before the first step
 STEADY_S = 1.0  # steady state: the last second of a hold
 LEVELS = (0.1, 0.5, 0.9)
+CHAIN_TIMEOUT_S = 30.0  # wall; see nav_client.check_command_chain
 
 Series = list[tuple[float, float, float]]  # t_sim, vx, wz
 
@@ -167,7 +168,7 @@ def run_once(args: argparse.Namespace, k: int) -> dict[str, Any]:
     from rclpy.parameter import Parameter
     from rosgraph_msgs.msg import Clock
 
-    from amr_bench.nav_client import NavClient
+    from amr_bench.nav_client import NavClient, check_command_chain
 
     seed = args.seed + k
     log = args.out / f"run{k}_launch.log"
@@ -208,6 +209,8 @@ def run_once(args: argparse.Namespace, k: int) -> dict[str, Any]:
     t_end = 0.0
     try:
         missing = NavClient(node).wait_ready(args.ready_timeout)
+        if missing is None:
+            missing = check_command_chain(node, CHAIN_TIMEOUT_S, topic_in="/teleop_vel")
         if missing is not None:
             result["error"] = f"Nav2 not ready: {missing}"
             return result
@@ -271,6 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cycles", type=int, default=5, help="step cycles per run")
     ap.add_argument("--seed", type=int, default=1, help="loss seed of run 0 (+k for run k)")
     ap.add_argument("--ready-timeout", type=float, default=240.0, help="s (wall)")
+    ap.add_argument(
+        "--start-retries",
+        type=int,
+        default=2,
+        help="relaunches when the stack never becomes ready (recorded as start-up failures)",
+    )
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--repo", type=Path, default=Path.cwd())
     args = ap.parse_args(argv)
@@ -299,7 +308,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     rc = 0
     for k in range(args.runs):
-        res = run_once(args, k)
+        failures: list[dict[str, Any]] = []
+        for attempt in range(args.start_retries + 1):
+            res = run_once(args, k)
+            if not str(res.get("error", "")).startswith("Nav2 not ready"):
+                break
+            kept = args.out / f"run{k}_start{attempt}_launch.log"
+            (args.out / f"run{k}_launch.log").replace(kept)
+            failures.append({"attempt": attempt, "error": res["error"], "log": kept.name})
+            print(
+                f"drive_step: run {k}: start-up failure ({res['error']}), relaunching", flush=True
+            )
+        res["start_failures"] = failures
         (args.out / f"run{k}.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
         bad = [e for e in res.get("edges", []) if e["t_cmd"] is None]
         print(

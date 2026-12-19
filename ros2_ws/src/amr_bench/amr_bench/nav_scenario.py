@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from amr_bench import metadata
-from amr_bench.nav_client import Goal, NavClient, load_goals
+from amr_bench.nav_client import Goal, NavClient, check_command_chain, load_goals
 from amr_bench.nav_metrics import leg_metrics, rtf
 from amr_bench.run_m4 import Proc
 from amr_bench.world_geom import load_boxes
@@ -56,6 +56,9 @@ NODE_NOTES = {
 NODE_NOTE_PREFIXES = {
     "spawner_": "controller_manager's spawner CLI, alive only until its controller is active",
 }
+
+
+CHAIN_TIMEOUT_S = 30.0  # wall; see nav_client.check_command_chain
 
 
 class LockError(RuntimeError):
@@ -243,6 +246,8 @@ def run_once(args: argparse.Namespace, k: int, goals: list[Goal], boxes: list) -
     try:
         nav = NavClient(node)
         missing = nav.wait_ready(args.ready_timeout)
+        if missing is None:
+            missing = check_command_chain(node, CHAIN_TIMEOUT_S)
         result["ready_after_wall_s"] = round(time.monotonic() - wall0, 1)
         if missing is not None:
             result["error"] = f"Nav2 not ready: {missing}"
