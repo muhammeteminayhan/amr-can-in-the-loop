@@ -12,7 +12,7 @@ Resume here in a new session. Newest entry first.
 | M3 Hardware interface | done: lifecycle tests on simulated time + vcan e2e launch test (cmd ↔ odom) passing |
 | M4 Timing | done: results/m4_loop_mock.md, results/m4_can.md (3 rates × FIFO × stress, 60 s cells), results/m4_cyclictest.md (OS baseline), figures + metadata |
 | M5 Safety + fault injection | done on simulated time: docs/FMEA.md, `amr_fmea_tests` (F0–F10, E1–E6), results/fmea_sim.md; vcan false-trip run pending |
-| M6 Navigation, CAN in the loop | in progress: everything built and tested; can-mode fixes committed (455e1da, 9f30bc8); final measurement on the fixed commit pending (see Next steps) |
+| M6 Navigation, CAN in the loop | in progress: final measurement done at b53d4f5 (gz 30/30, can 30/30, can + 5 % 24/30 legs); open: the host-side command stall behind the can + 5 % CMD_TIMEOUT, step bench, report (see Next steps) |
 | M7 Packaging | not started |
 
 ## Blockers (need the user)
@@ -40,24 +40,53 @@ Resume here in a new session. Newest entry first.
 2. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run. M4
    showed a non-RT ECU sim can stall 104 ms under stress-ng and trip the 100 ms link
    timeout: run with the ECU sim at FIFO, and report the SCHED_OTHER case separately.
-3. M6 (resume here; tell the user first: ~80 min measurement + ~15 min step bench):
-   a. vcan up (see Blockers). Verify the can-mode fixes: `results/raw/m6_tools/repro.sh
-      <out> 10 60` with `NOSTOP=1`, then `python3 results/raw/m6_tools/summary.py <out>`:
-      expect ENABLED in every try, no FAULT, WHEEL_CMD/HB_HOST = 5.00 after enable
-      (before the fix: 3.89–6.22, 1 HB_TIMEOUT, 3 never enabled: results/raw/m6_hb_repro).
-   b. Move results/raw/m6/{gz,can} to results/raw/m6/at_6b5a972/ (kept as the "before the
-      fix" evidence: gz 30/30 legs; can 24/30, run 1 HB_TIMEOUT 3.5 s after enable).
-   c. Final measurement on the fixed commit, all three conditions, same seed:
-      `results/raw/m6_tools/m6_final.sh` (gz, can loss 0, can loss 0.05; 5 runs each).
+3. M6 (resume here). Raw data, tools and the draft interview notes (Turkish) are in
+   results/raw (gitignored, on this machine): `m6/{gz,can,can5}` = the final measurement
+   at b53d4f5; `m6/at_6b5a972`, `m6/aborted_05b32e5` = earlier attempts (evidence);
+   `m6_hb_repro`, `m6_cmd_repro` = repro data; `m6_tools/` = scripts + `m6_notes_draft.md`.
+   a. vcan up (see Blockers).
+   b. Open finding first: can + 5 % run 2 lost all 6 legs to an ECU CMD_TIMEOUT 4.6 s
+      (sim) after enable. Repro `NOSTOP=1 LAUNCH_ARGS="loss:=0.05 seed:=11"
+      results/raw/m6_tools/repro.sh results/raw/m6_cmd_repro/loss5 10 60` (stopped after
+      5 tries for the shutdown) reproduced it in 2 of 5 tries (3.2 s, 5.2 s).
+      `python3 results/raw/m6_tools/cmd_gap.py results/raw/m6_cmd_repro/loss5` maps
+      candump to the ECU's own clock (WHEEL_FB stamps): in both faults the HOST sent no
+      WHEEL_CMD for 102 ms of ECU time (gap already on vcan0), so it is a host-side stall,
+      not frame loss. Gaps between commands otherwise <= 12 ms (host) / 30-40 ms (ECU side,
+      with drops). Not seen with loss 0 (0 of 10 repro tries, 0 of 5 can runs). To find:
+      why the host stops sending under loss; did HB_HOST stop too (whole controller
+      manager loop stalled) or only WHEEL_CMD (write() path)? Look at the CanSystem /
+      DriveClient path when ECU frames are dropped (E2E errors, RTT bookkeeping, rx
+      budget), and at the controller manager's threads (all FIFO 80 on CPU 4).
+      Hypotheses, unverified. Then fix + unit test + repro 10 tries.
+   c. If the fix touches the drive chain: re-run can + 5 % (and can) on the new commit
+      with `m6_final.sh` (edit to the conditions needed), else keep b53d4f5 data.
    d. Step bench: `python3 -m amr_bench.drive_step --drive gz|can [--loss 0.05] --out
-      results/raw/m6_step/{gz,can,can5}`, then `amr_bench.drive_step_report ... --out
-      results/m6_step`.
-   e. `amr_bench.nav_report results/raw/m6/{gz,can,can5} --out results/m6_nav`; write the
-      answer to the M6 question (what the realistic drive chain changed and why) and the
-      RTF / use_sim_time / /clock-delivery findings; interview-notes M6 section (Turkish).
+      results/raw/m6_step/{gz,can,can5}` (2 runs each, ~3 min per run), then
+      `amr_bench.drive_step_report ... --out results/m6_step`.
+   e. `amr_bench.nav_report results/raw/m6/{gz,can,can5} --out results/m6_nav`; answer the
+      M6 question; RTF / use_sim_time / /clock delivery; interview-notes M6 section from
+      the draft.
 4. M7: README.
 
 ## Log
+
+### 2026-12-19 — session 2 (user present, then away)
+- Repro after 455e1da: no HB_TIMEOUT, but every activation ended in a host link timeout
+  (ECU toggling ENABLED/READY). Cause: ros2_control's loop waits on the lifecycle lock,
+  then calls read() with a stale time and write() with a fresh one; the callback's span
+  was counted twice. Fixed in 05b32e5 (rx timers restart at the first loop-time step
+  after a callback). Repro: 10/10 enabled once, WHEEL_CMD/HB_HOST = 5.00 in every try.
+- First final measurement (05b32e5) stopped: gz run 4 never moved because DDS never
+  connected safety_supervisor's /cmd_vel_cm subscription (node missing from the graph).
+  b53d4f5: the runner (and drive_step) checks the command chain end to end before
+  measuring; a failure is a start-up failure (relaunched, recorded).
+- Final measurement at b53d4f5 (seed 1, 5 runs x 6 legs): gz 30/30, can 30/30,
+  can + 5 % 24/30 (run 2: CMD_TIMEOUT, see Next steps 3b). Start-up failures (Fast DDS:
+  lost lifecycle service responses, missing action server): gz 4, can 0, can + 5 % 0.
+  Successful legs nearly identical: mission median 183.0 / 182.9 / 184.2 s, per-goal
+  medians within 0.6 s; recoveries gz 0, can 6 (one room_a leg), can + 5 % 5 (one
+  room_b_corner leg; the same event happened in gz at 6b5a972).
 
 ### 2026-12-18 — session 1, afternoon/evening (user present, then autonomous)
 - M6 built: ward map (slam_toolbox, ≤0.095 m from the SDF), locked test goals
