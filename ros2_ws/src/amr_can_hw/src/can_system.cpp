@@ -65,8 +65,13 @@ uint64_t CanSystem::host_now(const rclcpp::Time* loop_time) {
     host_ns_ = steady;
   } else if (loop_time == nullptr) {
     host_ns_ += steady > last_steady_ns_ ? steady - last_steady_ns_ : 0;
+    rx_restart_pending_ = true;
   } else if (last_loop_ns_ >= 0 && loop_ns > last_loop_ns_) {
     host_ns_ += static_cast<uint64_t>(loop_ns - last_loop_ns_);
+    if (rx_restart_pending_ && client_) {
+      client_->restart_rx_timers(host_ns_);
+    }
+    rx_restart_pending_ = false;
   }
   last_loop_ns_ = loop_ns;
   last_steady_ns_ = steady;

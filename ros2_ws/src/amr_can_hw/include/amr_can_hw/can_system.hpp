@@ -92,6 +92,11 @@ private:
   // command rate and of the ECU; in lifecycle callbacks, which get no ROS time, it
   // advances with the steady clock. Monotonic in both modes. Lifecycle callbacks and
   // read()/write() are serialized by the resource manager's lock.
+  // The loop blocks on that lock during a callback and may then pass a time taken before
+  // it blocked, so the callback's span is counted twice: once on the steady clock, once
+  // as a loop-time step. Frames received in the callback would then look old by that
+  // step. So at the first loop-time step after a callback, the rx timers restart (a
+  // silent ECU still gives a link timeout, at most one timeout later).
   uint64_t host_now(const rclcpp::Time* loop_time = nullptr);
   void wait_1ms() const;
   // Pumps rx and keeps the heartbeat going until `done()` or `timeout_ms` elapsed.
@@ -109,7 +114,8 @@ private:
   bool host_started_{false};
   uint64_t host_ns_{0};
   uint64_t last_steady_ns_{0};
-  int64_t last_loop_ns_{-1};  // ROS time of the last read()/write(); -1 after a callback
+  int64_t last_loop_ns_{-1};        // ROS time of the last read()/write(); -1 after a callback
+  bool rx_restart_pending_{false};  // a callback ran since the last loop-time step
 
   can::SocketCanBus socket_;
   can::CanBus* bus_{nullptr};

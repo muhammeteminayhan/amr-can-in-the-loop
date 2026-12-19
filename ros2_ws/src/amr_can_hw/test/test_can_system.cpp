@@ -355,6 +355,36 @@ protected:
 
 }  // namespace
 
+TEST_P(CanSystemClockTest, LoopTimeFromBeforeActivationIsNoLinkLoss) {
+  // Seen in M6: the controller loop blocks on the lifecycle lock during on_activate, then
+  // calls read() with the time it took before blocking and write() with a fresh one: one
+  // loop-time step of 193 ms after the frames received in the callback. Here the loop has
+  // been waiting 60 ms before the callback starts; with the callback the step is >100 ms,
+  // longer than the link timeout.
+  init_with_time_base();
+  ASSERT_EQ(sys.on_configure(kUnconfigured), CR::SUCCESS);
+  ASSERT_EQ(run_sim(150, 1000), return_type::OK);
+  const rclcpp::Time stale(static_cast<int64_t>(ecu.clock.ns));
+  for (int i = 0; i < 60; ++i) {
+    ecu.step_1ms();
+    wall_ns += 1'000'000;
+  }
+  ASSERT_EQ(sys.on_activate(kInactive), CR::SUCCESS);
+  const rclcpp::Time fresh(static_cast<int64_t>(ecu.clock.ns));
+  ASSERT_GT((fresh - stale).nanoseconds(), 100'000'000);
+  const auto dt = rclcpp::Duration::from_seconds(0.01);
+  EXPECT_EQ(sys.read(stale, dt), return_type::OK);
+  EXPECT_EQ(sys.write(fresh, dt), return_type::OK);
+  EXPECT_EQ(sys.read(fresh, dt), return_type::OK) << to_string(sys.error_reason());
+  EXPECT_EQ(run_sim(300, 1000), return_type::OK);
+  EXPECT_EQ(ecu.ecu.state(), EcuState::kEnabled);
+
+  // The restart does not hide a dead ECU.
+  ecu.running = false;
+  EXPECT_EQ(run_sim(200, 1000), return_type::ERROR);
+  EXPECT_EQ(sys.error_reason(), ErrorReason::kLinkTimeout);
+}
+
 TEST_P(CanSystemClockTest, ClockBurstKeepsTheHeartbeatOnlyOnTheRosTimeBase) {
   enable();
   // 600 ms of sim time in 30 ms of steady time (measured in M6: up to 398 ms of sim time

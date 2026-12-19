@@ -65,6 +65,16 @@ public:
   bool send_heartbeat_if_due(can::HostState state, uint64_t now_ns);
   bool send_mode(can::ModeRequest request);
 
+  // Take `now_ns` as the time of the last valid frame and of the last feedback, if any
+  // were seen: for a time base that had a gap in which frames could not be timed.
+  void restart_rx_timers(uint64_t now_ns) {
+    if (link_seen_ && now_ns > last_valid_rx_ns_) {
+      last_valid_rx_ns_ = now_ns;
+    }
+    if (fb_seen_ && now_ns > last_fb_ns_) {
+      last_fb_ns_ = now_ns;
+    }
+  }
   bool link_ok(uint64_t now_ns) const {
     return link_seen_ && now_ns - last_valid_rx_ns_ <= cfg_.link_timeout_ns;
   }
