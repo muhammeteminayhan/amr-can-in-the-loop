@@ -89,6 +89,9 @@ def _can_drive(arg, controllers):
                 "cpu": "4",
                 # Nothing in the controller manager runs before Gazebo's first /clock.
                 "enable_timeout": "60",
+                # Torque last: the ECU enables only once Nav2 is up, not during its start-up.
+                "enable_after": "/lifecycle_manager_localization/is_active,"
+                "/lifecycle_manager_navigation/is_active",
             },
         ),
     ]

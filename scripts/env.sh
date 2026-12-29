@@ -5,7 +5,12 @@
 
 # Keep this project's DDS traffic apart from other projects on the same machine.
 export ROS_DOMAIN_ID="${AMR_ROS_DOMAIN_ID:-42}"
-export ROS_LOCALHOST_ONLY=1
+export ROS_LOCALHOST_ONLY="${AMR_ROS_LOCALHOST_ONLY:-1}"
+# Optional Fast DDS XML profile (experiments, e.g. transport choice). With ROS_LOCALHOST_ONLY=1
+# rmw_fastrtps adds its own transports, so a transport profile needs AMR_ROS_LOCALHOST_ONLY=0.
+if [[ -n "${AMR_FASTDDS_PROFILE:-}" ]]; then
+  export FASTRTPS_DEFAULT_PROFILES_FILE="$AMR_FASTDDS_PROFILE"
+fi
 export RCUTILS_COLORIZED_OUTPUT="${RCUTILS_COLORIZED_OUTPUT:-1}"
 export PYTHONDONTWRITEBYTECODE=1
 

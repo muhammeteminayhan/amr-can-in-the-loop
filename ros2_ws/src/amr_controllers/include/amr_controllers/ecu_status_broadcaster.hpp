@@ -12,7 +12,7 @@
 #include "amr_controllers/ecu_health.hpp"
 #include "controller_interface/controller_interface.hpp"
 #include "diagnostic_msgs/msg/diagnostic_array.hpp"
-#include "realtime_tools/realtime_publisher.h"
+#include "realtime_tools/realtime_publisher.hpp"
 
 namespace amr::controllers {
 

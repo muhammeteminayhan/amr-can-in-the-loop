@@ -102,9 +102,10 @@ class NavClient:
         self._client = ActionClient(node, NavigateToPose, "navigate_to_pose")
 
     def wait_ready(self, timeout_s: float) -> str | None:
-        """Waits for sim time, the action server and an active bt_navigator (it rejects
+        """Waits for sim time, the action server, an active bt_navigator (it rejects
         goals until the lifecycle manager activates it, seconds after the server
-        appears). Returns None when ready, else what was missing."""
+        appears) and active drive hardware (can mode enables it only after Nav2 is up).
+        Returns None when ready, else what was missing."""
         import rclpy
         from lifecycle_msgs.srv import GetState
 
@@ -125,11 +126,36 @@ class NavClient:
                     if fut.done() and fut.result() is not None:
                         label = fut.result().current_state.label
                         if label == "active":
-                            return None
+                            return self._wait_hardware_active(deadline)
                 time.sleep(0.5)
             return f"bt_navigator not active (state {label})"
         finally:
             self._node.destroy_client(state)
+
+    def _wait_hardware_active(self, deadline: float) -> str | None:
+        """Every ros2_control hardware component active (gz: the Gazebo system is from the
+        start; can: drive_enable activates the CAN drive last)."""
+        import rclpy
+        from controller_manager_msgs.srv import ListHardwareComponents
+
+        lister = self._node.create_client(
+            ListHardwareComponents, "/controller_manager/list_hardware_components"
+        )
+        try:
+            states = "no answer"
+            while time.monotonic() < deadline:
+                if lister.wait_for_service(timeout_sec=1.0):
+                    fut = lister.call_async(ListHardwareComponents.Request())
+                    rclpy.spin_until_future_complete(self._node, fut, timeout_sec=2.0)
+                    if fut.done() and fut.result() is not None:
+                        comps = fut.result().component
+                        states = ", ".join(f"{c.name} {c.state.label}" for c in comps)
+                        if comps and all(c.state.label == "active" for c in comps):
+                            return None
+                time.sleep(0.5)
+            return f"drive hardware not active ({states})"
+        finally:
+            self._node.destroy_client(lister)
 
     def go(self, goal: Goal, timeout_s: float) -> NavOutcome:
         import rclpy
