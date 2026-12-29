@@ -22,6 +22,7 @@ import time
 import rclpy
 from controller_manager_msgs.srv import ListHardwareComponents, SetHardwareComponentState
 from lifecycle_msgs.msg import State
+from rclpy.executors import ExternalShutdownException
 from std_srvs.srv import Trigger
 
 STEPS = {
@@ -136,11 +137,14 @@ def main(argv=None):
     args = parse_args(argv[1:] if argv else [])
     rclpy.init(args=argv)
     node = rclpy.create_node("drive_enable")
+    ok = False
     try:
         ok = bring_to(node, args)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass  # launch shut down while waiting: the drive stays as it is
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()  # SIGINT already shuts the context down
     return 0 if ok else 1
 
 
