@@ -37,21 +37,20 @@ mission order.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph host["Host: ROS 2 Humble, use_sim_time"]
-    direction LR
-    nav["Nav2<br/>MPPI + velocity smoother"] --> mux[twist_mux]
+    loc["slam_toolbox / AMCL / robot_localization"] --> nav["Nav2: MPPI + velocity smoother"]
+    nav --> mux[twist_mux]
     teleop[teleop] --> mux
-    mux --> colmon["Collision Monitor<br/>slow-down + stop polygons"]
-    colmon --> sup["safety_supervisor<br/>e-stop gate + stale-command watchdog"]
+    mux --> colmon["Collision Monitor: slow-down + stop polygons"]
+    colmon --> sup["safety_supervisor: e-stop gate + stale-command watchdog"]
     sup --> ddc[diff_drive_controller]
-    ddc --> hw["amr_can_hw::CanSystem<br/>ros2_control hardware interface"]
-    loc["slam_toolbox / AMCL<br/>robot_localization"] --> nav
+    ddc --> hw["amr_can_hw::CanSystem (ros2_control hardware interface)"]
   end
-  hw <-->|"vcan0: WHEEL_CMD 100 Hz, HB_HOST"| fi["amr_fault_injector<br/>loss, delay, CRC, cut, flood"]
-  estop["e-stop sender<br/>own CAN socket"] -.->|ESTOP 0x010| fi
-  fi <-->|"vcan1: WHEEL_FB, ECU_STATUS, HB_ECU"| ecu["amr_ecu_sim<br/>amr_ecu_core + motor model"]
-  ecu <-->|"wheel speed / joint angles"| gz["Gazebo Fortress<br/>headless"]
+  hw <-->|"vcan0: WHEEL_CMD 100 Hz, HB_HOST"| fi["amr_fault_injector: loss, delay, CRC, cut, flood"]
+  estop["e-stop sender, own CAN socket"] -.->|"ESTOP 0x010"| fi
+  fi <-->|"vcan1: WHEEL_FB, ECU_STATUS, HB_ECU"| ecu["amr_ecu_sim: amr_ecu_core + motor model"]
+  ecu <-->|"wheel speed / joint angles"| gz["Gazebo Fortress, headless"]
   gz -->|"/scan /imu /clock"| loc
 ```
 
