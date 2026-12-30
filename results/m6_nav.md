@@ -28,15 +28,17 @@ Successes, median time (sim s) and path (m) of the successful legs, and the smal
 
 ## Simulation checks
 
-| Condition | Nodes checked | use_sim_time not true | Unexplained | Max abs(stamp − /clock) per topic (s) | /clock: longest gap (ms) | gaps > 100 ms | most sim time in 100 ms wall (ms) |
-|---|---|---|---|---|---|---|---|
-| gz (ideal drive) | 28 | /amr_clock_probe, /bt_navigator_navigate_through_poses_rclcpp_node, /bt_navigator_navigate_to_pose_rclcpp_node, /gz_ros2_control | none | /diff_drive_controller/odom 0.089, /ground_truth/odom 0.090, /imu 0.040, /odometry/filtered 0.100, /scan 0.494 | 2741 | 5 | 105 |
-| can | 29 | /amr_clock_probe, /bt_navigator_navigate_through_poses_rclcpp_node, /bt_navigator_navigate_to_pose_rclcpp_node | none | /diff_drive_controller/odom 0.269, /ground_truth/odom 0.089, /imu 0.040, /odometry/filtered 0.347, /scan 0.500 | 2760 | 23 | 353 |
-| can + 5 % loss | 29 | /amr_clock_probe, /bt_navigator_navigate_through_poses_rclcpp_node, /bt_navigator_navigate_to_pose_rclcpp_node | none | /diff_drive_controller/odom 0.100, /ground_truth/odom 0.089, /imu 0.040, /odometry/filtered 0.099, /scan 0.494 | 2772 | 17 | 106 |
+| Condition | Nodes checked | use_sim_time not true | Unexplained | Max abs(stamp − /clock) per topic (s) | /clock: longest gap (ms) | gaps > 100 ms | most sim time in 100 ms wall (ms) | Firmware power limit: min (W), s at ≤ 15 W | Mean CPU clock, min (MHz) |
+|---|---|---|---|---|---|---|---|---|---|
+| gz (ideal drive) | 28 | /amr_clock_probe, /bt_navigator_navigate_through_poses_rclcpp_node, /bt_navigator_navigate_to_pose_rclcpp_node, /gz_ros2_control | none | /diff_drive_controller/odom 0.089, /ground_truth/odom 0.090, /imu 0.040, /odometry/filtered 0.100, /scan 0.494 | 2741 | 5 | 105 | not recorded | not recorded |
+| can | 29 | /amr_clock_probe, /bt_navigator_navigate_through_poses_rclcpp_node, /bt_navigator_navigate_to_pose_rclcpp_node | none | /diff_drive_controller/odom 0.269, /ground_truth/odom 0.089, /imu 0.040, /odometry/filtered 0.347, /scan 0.500 | 2760 | 23 | 353 | not recorded | not recorded |
+| can + 5 % loss | 29 | /amr_clock_probe, /bt_navigator_navigate_through_poses_rclcpp_node, /bt_navigator_navigate_to_pose_rclcpp_node | none | /diff_drive_controller/odom 0.100, /ground_truth/odom 0.089, /imu 0.040, /odometry/filtered 0.099, /scan 0.494 | 2772 | 17 | 106 | not recorded | not recorded |
 
 Expected exceptions (recorded per node in the run files): `gz_ros2_control` only fetches the robot description; the two `bt_navigator_*_rclcpp_node` helpers are spun only while a behaviour tree runs, so they do not answer; `spawner_*` are short-lived CLI nodes; `amr_clock_probe` measures /clock against the wall clock.
 
 /clock columns: `amr_bench.clock_probe`, a process of its own subscribed to /clock, timing each message against CLOCK_MONOTONIC (worst over the runs). A long gap followed by a lot of sim time in a short wall time is a stall and a burst: every sim-time node stands still, then races to catch up.
+
+Power columns (sampled once a second by the same probe): the package power limit the laptop firmware sets (Intel RAPL over MMIO) and the mean clock of all CPUs. When the firmware lowers the limit to ~10 W, every core drops to ~400 MHz and Gazebo falls behind real time.
 
 ## CAN side
 
@@ -61,16 +63,23 @@ At shutdown (after the runner's SIGINT), 6 abnormal exits: collision_monitor. Th
   (2026-12-30, after a reboot). The only change between the two commits is docs/FMEA.md.
   A first can measurement at 5eba1c9 stopped at 21 of 30 legs when the machine rebooted;
   it was re-run whole and the partial data is not used.
-- **Real-time factor.** gz ran at RTF 1.00 on kernel 6.8.0-149; can and can + 5 % ran at
-  0.72–0.80 on 6.8.0-163, after the reboot. One extra gz run on the new boot (not in the
-  tables; `results/raw/m6_rtf_check`) ran at 0.70 and succeeded on 6 of 6 legs. So the lower
-  RTF comes from the machine after the reboot, not from the CAN drive. The cause was not
-  found: no thermal throttling was recorded, and the NVIDIA driver was loaded. An earlier can
-  measurement at b53d4f5 ran at RTF 1.00 with the same outcome (30 / 30 legs, mission median
-  182.9 s). Every node runs on /clock, and the ECU runs in lockstep with it. A lower RTF
-  therefore slows the whole simulation evenly, and the sim-time metrics above stay
-  comparable. The longer and more frequent /clock gaps of the can conditions are part of
-  the same machine state.
+- **Real-time factor.** gz ran at RTF 1.00 on the first boot; can and can + 5 % ran at
+  0.72–0.80 on the second, after the reboot. A gz check run on the second boot ran at 0.70
+  (6 of 6 legs; not in the tables). So the drive was not the cause.
+  - *The cause is the laptop firmware.* Under sustained load it lowers the package power
+    limit (Intel RAPL over MMIO; the MSR limit stays at 115 W) from 140 W to 10–22 W. While
+    the limit is at 10 W, every core runs at 400 MHz for 40–50 s.
+  - *Evidence.* A second gz run with a 1 s sampler (`results/raw/m6_power_check`, overall
+    RTF 0.73) had RTF 0.25–0.28 in exactly those windows and 1.00 elsewhere. Thermal
+    throttle counters stayed at 0.
+  - *Earlier measurements* show the same pattern on some days: at 6b5a972 every run was at
+    0.65–0.85, and at b53d4f5 can + 5 % fell from 1.00 to 0.64–0.71 between runs. The limit
+    was not recorded then. Since c7400cf the /clock probe records it in every run.
+  - *Effect on the comparison.* Every node runs on /clock, and the ECU runs in lockstep with
+    it. A lower RTF therefore slows the whole simulation evenly, and the sim-time metrics
+    above stay comparable. The earlier can measurement at b53d4f5 ran at RTF 1.00 with the
+    same outcome (30 / 30 legs, mission median 182.9 s). The longer and more frequent /clock
+    gaps of the can conditions come from the same power capping.
 - **ECU overruns** (can: 4, worst 126 ms) are /clock jumps of more than 10 ECU periods, in
   sim time. The lockstep loop skips them with a single step. None was followed by a fault.
 - **Start-up failures.** In these launches Nav2 never came up: either bt_navigator stayed
@@ -83,4 +92,4 @@ At shutdown (after the runner's SIGINT), 6 abnormal exits: collision_monitor. Th
 
 *Ground-truth paths of every run, one panel per condition, on the SLAM map; goals numbered in mission order.*
 
-Generated by `python3 -m amr_bench.nav_report results/raw/m6/gz results/raw/m6/can results/raw/m6/can5 --out results/m6_nav --notes results/m6_nav.notes.md --repo .` at commit `24cb934ee154` on 2026-12-30T01:18:15+00:00 (kernel 6.8.0-163-generic, governor powersave, seed None).
+Generated by `python3 -m amr_bench.nav_report results/raw/m6/gz results/raw/m6/can results/raw/m6/can5 --out results/m6_nav --notes results/m6_nav.notes.md --repo .` at commit `57dd9cea5536` on 2026-12-30T02:22:43+00:00 (kernel 6.8.0-163-generic, governor powersave, seed None).

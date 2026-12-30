@@ -1,7 +1,7 @@
 {
   "command": "python3 -m amr_bench.nav_report results/raw/m6/gz results/raw/m6/can results/raw/m6/can5 --out results/m6_nav --notes results/m6_nav.notes.md --repo .",
   "configs": {
-    "results/m6_nav.notes.md": "9e6fd464fd785be641b31176b55f638c101e01cdf8c0baa93ff4ffcec035f61e",
+    "results/m6_nav.notes.md": "4b9e88da2a256399e77af5d86ec6eea4353943685c25edfaa7d019f73db454d7",
     "ros2_ws/src/amr_bench/config/nav_goals_test.yaml": "cc094338a9c458ba25e0a60a82e209fabaaaeeee21a33b7b9e6a2185b7fff68a"
   },
   "extra": {
@@ -75,7 +75,7 @@
     }
   },
   "git": {
-    "commit": "24cb934ee154542fac900a5d0f0e4ecd8a83bb3e",
+    "commit": "57dd9cea553646464a0f96d65cb7392e7915d4c8",
     "dirty": false
   },
   "host": {
@@ -85,11 +85,15 @@
     "hostname_hash": "4f27885b8d8a",
     "kernel": "6.8.0-163-generic",
     "kernel_version": "#163~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec 10 23:03:08 UTC ",
+    "power_limit_w": {
+      "package_mmio": 140.0,
+      "package_msr": 115.0
+    },
     "python": "3.10.12",
     "realtime_kernel": false,
     "ros_distro": "humble",
     "ros_domain_id": "42"
   },
   "seed": null,
-  "timestamp_utc": "2026-12-30T01:18:15+00:00"
+  "timestamp_utc": "2026-12-30T02:22:43+00:00"
 }
