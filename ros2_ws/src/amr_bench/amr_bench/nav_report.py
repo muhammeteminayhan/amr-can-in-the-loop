@@ -367,17 +367,11 @@ def read_track(path: Path) -> list[tuple[float, float]]:
         return [(float(r["x"]), float(r["y"])) for r in csv.DictReader(f)]
 
 
-def figure(
-    conds: list[Condition], goals_xy: list[tuple[str, float, float]], map_yaml: Path, path: Path
-) -> None:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+def load_map(map_yaml: Path) -> tuple[Any, list[float]]:
+    """The SLAM map as a gray shade image (walls dark gray, free space white, unknown light
+    gray: recessive under paths) and its extent [x0, x1, y0, y1] in metres."""
     import numpy as np
     import yaml
-
-    from amr_bench.plots import AXIS, INK
 
     meta = yaml.safe_load(map_yaml.read_text(encoding="utf-8"))
     raw = (map_yaml.parent / meta["image"]).read_bytes()
@@ -389,8 +383,20 @@ def figure(
     res = float(meta["resolution"])
     ox, oy = float(meta["origin"][0]), float(meta["origin"][1])
     extent = [ox, ox + w * res, oy, oy + h * res]
-    # Walls dark gray, free space white, unknown light gray: recessive under the paths.
-    shade = np.where(img < 50, 0.55, np.where(img > 250, 1.0, 0.93))
+    return np.where(img < 50, 0.55, np.where(img > 250, 1.0, 0.93)), extent
+
+
+def figure(
+    conds: list[Condition], goals_xy: list[tuple[str, float, float]], map_yaml: Path, path: Path
+) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from amr_bench.plots import AXIS, INK
+
+    shade, extent = load_map(map_yaml)
 
     fig, axes = plt.subplots(1, len(conds), figsize=(4.6 * len(conds), 4.6), squeeze=False)
     for ax, c, color in zip(axes[0], conds, COLORS, strict=False):
