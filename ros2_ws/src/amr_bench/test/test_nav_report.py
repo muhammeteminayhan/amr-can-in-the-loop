@@ -108,8 +108,12 @@ def test_main_writes_report_meta_and_figure(tmp_path: Path):
     gz = tmp_path / "raw" / "gz"
     write_condition(gz, "gz", 0.0, [run(0, [leg("room_a"), leg("home")])])
     out = tmp_path / "m6_nav"
-    assert nav_report.main([str(gz), "--out", str(out), "--repo", str(REPO)]) == 0
-    assert out.with_suffix(".md").exists()
+    notes = tmp_path / "notes.md"
+    notes.write_text("RTF differs between the boots.\n", encoding="utf-8")
+    args = [str(gz), "--out", str(out), "--repo", str(REPO), "--notes", str(notes)]
+    assert nav_report.main(args) == 0
+    text = out.with_suffix(".md").read_text()
+    assert "## Notes\n\nRTF differs between the boots." in text
     assert (tmp_path / "m6_nav_paths.png").stat().st_size > 10_000
     meta = json.loads(out.with_suffix(".meta.json").read_text())
     assert next(iter(meta["extra"]["conditions"].values()))["label"] == "gz (ideal drive)"

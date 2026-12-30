@@ -194,7 +194,13 @@ def ecu_run(r: dict[str, Any]) -> dict[str, Any]:
     return {"run": r["run"], "enabled_s": enabled, "events": events}
 
 
-def render(conds: list[Condition], goals: list[str], meta: dict[str, Any], figure: str) -> str:
+def render(
+    conds: list[Condition],
+    goals: list[str],
+    meta: dict[str, Any],
+    figure: str,
+    report_notes: str = "",
+) -> str:
     n_goals = len(goals)
     sums = [summarize(c, n_goals) for c in conds]
     out = [
@@ -349,6 +355,8 @@ def render(conds: list[Condition], goals: list[str], meta: dict[str, Any], figur
             f"At shutdown (after the runner's SIGINT), {len(shutdown)} abnormal exits: "
             f"{', '.join(procs)}. They happen after the measurement and do not affect it."
         )
+    if report_notes.strip():
+        out += ["", "## Notes", "", report_notes.strip()]
     out += [
         "",
         f"![Ground-truth paths]({figure})",
@@ -429,6 +437,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("conditions", nargs="+", type=Path, help="nav_scenario --out folders")
     ap.add_argument("--out", type=Path, required=True, help="report path without suffix")
     ap.add_argument("--repo", type=Path, default=Path.cwd())
+    ap.add_argument(
+        "--notes", type=Path, default=None, help="markdown file shown under 'Notes' (committed)"
+    )
     args = ap.parse_args(argv)
 
     conds = [load_condition(p) for p in args.conditions]
@@ -446,7 +457,7 @@ def main(argv: list[str] | None = None) -> int:
     meta = metadata.collect(
         args.repo,
         ["python3", "-m", "amr_bench.nav_report", *(sys.argv[1:] if argv is None else argv)],
-        configs=[goal_file],
+        configs=[goal_file, *([args.notes] if args.notes else [])],
         extra={
             "conditions": {
                 metadata.repo_relative(c.path, args.repo): {
@@ -462,7 +473,8 @@ def main(argv: list[str] | None = None) -> int:
             }
         },
     )
-    text = render(conds, goals, meta, fig_path.name)
+    notes = args.notes.read_text(encoding="utf-8") if args.notes else ""
+    text = render(conds, goals, meta, fig_path.name, notes)
     args.out.with_suffix(".md").write_text(text, encoding="utf-8")
     metadata.write(meta, args.out.with_suffix(".meta.json"))
     print(text)
