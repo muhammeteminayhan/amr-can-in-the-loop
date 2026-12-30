@@ -115,7 +115,7 @@ link once (the ECU simulator, also without RT priority, ran 104 ms late).
 |---|---|
 | E-stop at 0.5 m/s | latched in 1 ms, standstill after 236 ms and 64 mm |
 | E-stop at 1.0 m/s | latched in 1 ms, standstill after 453 ms and 228 mm |
-| E-stop under 5 % frame loss | 40 presses: 38 latched within 2 ms, worst 60 ms (repeat every 50 ms) |
+| E-stop under 5 % frame loss | 40 presses: 38 latched within 2 ms, worst 52 ms (repeat every 50 ms) |
 | Silent ECU | host detects it after 110 ms |
 | 30 % of host frames corrupted | E2E error-rate monitor trips after 921 ms (no single 100 ms gap) |
 | 5 % loss, duplicates, reordering, 50 % flood, gateway delay | no trip |

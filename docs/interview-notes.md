@@ -91,6 +91,10 @@ Her milestone sonunda: verilen tasarım kararları, alternatifleri, neden bunu s
   Aynı hata e-stop tekrarında da vardı, ikisi de aynı sınıfı kullanıyor.
 - Yeniden kayıt: 0 sıra hatası, tek ENABLE yetiyor, 134 heartbeat aralığının 130'u
   50 ± 1 ms. Yeni üç fixture testi eski kayıtta kırılıyor, yenisinde geçiyor.
+- Yan etki: FMEA E4'te (%5 kayıpta e-stop) en kötü kilitlenme süresi 60 ms'den 52 ms'ye
+  indi. Eski 60 ms de aynı yuvarlamadan geliyordu: ilk çerçeve kaybolunca tekrar 60 ms
+  sonra gidiyordu. Bir zamanlama hatası, raporlanmış bir güvenlik sayısında da saklı
+  olabiliyor.
 
 **Sorular**
 4. *Fixture neden bir birim testinden daha değerli?* — Birim testi iki tarafı tek tek

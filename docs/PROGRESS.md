@@ -82,6 +82,9 @@ results/raw/m6_step/{gz,can,can5} --out results/m6_step --repo .`.
 - Fixture recorded again at 1846182 (2220 frames, 11.5 s): 0 sequence errors, one
   ENABLE per enable, 130 of 134 heartbeat intervals at 50 ± 1 ms. Three new fixture
   tests (no ECU errors, ENABLE accepted at once, periods) fail on the first recording.
+- results/fmea_sim.md regenerated: only E4 changed, worst e-stop latch under 5 % loss
+  60 → 52 ms (the old 60 was the same rounding: a lost first frame was repeated after
+  60 ms). README and FMEA.md updated.
 
 ### 2026-12-30 — session 3, night (user away until ~10:00)
 - The machine rebooted at ~03:06 (kernel 6.8.0-149 → 163) and the can measurement at
