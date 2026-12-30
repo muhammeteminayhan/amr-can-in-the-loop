@@ -1,0 +1,229 @@
+{
+  "command": "python3 -m amr_bench.drive_step_report results/raw/m6_step/gz results/raw/m6_step/can results/raw/m6_step/can5 --out results/m6_step --repo .",
+  "configs": {
+    "ros2_ws/src/amr_bringup/config/controllers.yaml": "96ae938e0629910808ae0d520799632a35d41c7af546494b837616a9a287da8c"
+  },
+  "extra": {
+    "conditions": {
+      "results/raw/m6_step/can": {
+        "label": "can",
+        "measured_at_commit": "59ebcf79a4c0f2713902a71cfdb6c91948359f1b",
+        "measured_by": "python3 -m amr_bench.drive_step --runs 2 --seed 1 --out results/raw/m6_step/can --repo . --drive can --loss 0",
+        "summary": {
+          "v start": {
+            "chain_ms": 40.49999999999798,
+            "missing": 0,
+            "n": 10,
+            "odom50_ms": 234.35442748626744,
+            "overshoot_pct": 11.23714160184619,
+            "steady_err_pct": 7.480322417041663e-06,
+            "steady_std_pct": 0.014460553281896747,
+            "true_ms": {
+              "0.1": 86.08216067788632,
+              "0.5": 173.80516935277245,
+              "0.9": 269.55387248223326
+            },
+            "true_t90_max_ms": 273.401289691094
+          },
+          "v stop": {
+            "chain_ms": 40.0000000000027,
+            "missing": 0,
+            "n": 10,
+            "odom50_ms": 164.12880362497262,
+            "overshoot_pct": 4.348426519250237,
+            "steady_err_pct": -0.0,
+            "steady_std_pct": 0.0,
+            "true_ms": {
+              "0.1": 40.92041303607452,
+              "0.5": 101.44541900273296,
+              "0.9": 174.52018666629954
+            },
+            "true_t90_max_ms": 177.96559603054618
+          },
+          "w start": {
+            "chain_ms": 39.99999999999915,
+            "missing": 0,
+            "n": 20,
+            "odom50_ms": 201.12162338547978,
+            "overshoot_pct": 14.632961812756928,
+            "steady_err_pct": 11.09239255304928,
+            "steady_std_pct": 0.011986206977303076,
+            "true_ms": {
+              "0.1": 73.55106543204215,
+              "0.5": 148.6990245939417,
+              "0.9": 212.46476918530988
+            },
+            "true_t90_max_ms": 223.42591981701787
+          },
+          "w stop": {
+            "chain_ms": 40.49999999999798,
+            "missing": 0,
+            "n": 20,
+            "odom50_ms": 179.96599717040596,
+            "overshoot_pct": 0.0,
+            "steady_err_pct": 0.0,
+            "steady_std_pct": 0.0,
+            "true_ms": {
+              "0.1": 65.49966293261456,
+              "0.5": 127.04255181708213,
+              "0.9": 226.94281419333072
+            },
+            "true_t90_max_ms": 236.18219042089805
+          }
+        }
+      },
+      "results/raw/m6_step/can5": {
+        "label": "can + 5 % loss",
+        "measured_at_commit": "59ebcf79a4c0f2713902a71cfdb6c91948359f1b",
+        "measured_by": "python3 -m amr_bench.drive_step --runs 2 --seed 1 --out results/raw/m6_step/can5 --repo . --drive can --loss 0.05",
+        "summary": {
+          "v start": {
+            "chain_ms": 45.000000000001705,
+            "missing": 0,
+            "n": 10,
+            "odom50_ms": 236.59459430538377,
+            "overshoot_pct": 11.12554770547679,
+            "steady_err_pct": -3.563144388799937e-05,
+            "steady_std_pct": 0.011110319850321402,
+            "true_ms": {
+              "0.1": 89.52258551694037,
+              "0.5": 176.05119710110273,
+              "0.9": 270.869394288443
+            },
+            "true_t90_max_ms": 280.47493743848054
+          },
+          "v stop": {
+            "chain_ms": 42.49999999999865,
+            "missing": 0,
+            "n": 10,
+            "odom50_ms": 166.84718297744183,
+            "overshoot_pct": 4.161005191010158,
+            "steady_err_pct": -0.0,
+            "steady_std_pct": 0.0,
+            "true_ms": {
+              "0.1": 43.95800925524895,
+              "0.5": 104.40593434998036,
+              "0.9": 178.3235091745965
+            },
+            "true_t90_max_ms": 186.4335337434433
+          },
+          "w start": {
+            "chain_ms": 44.49999999999932,
+            "missing": 0,
+            "n": 20,
+            "odom50_ms": 201.48044370755613,
+            "overshoot_pct": 14.729290345533707,
+            "steady_err_pct": 11.09242401083678,
+            "steady_std_pct": 0.014850385799701615,
+            "true_ms": {
+              "0.1": 74.259915634876,
+              "0.5": 149.53873430146913,
+              "0.9": 213.22199548013998
+            },
+            "true_t90_max_ms": 220.2718831081114
+          },
+          "w stop": {
+            "chain_ms": 44.49999999999932,
+            "missing": 0,
+            "n": 20,
+            "odom50_ms": 182.28610879262064,
+            "overshoot_pct": 0.0,
+            "steady_err_pct": 0.0,
+            "steady_std_pct": 0.0,
+            "true_ms": {
+              "0.1": 67.77910239477336,
+              "0.5": 129.32549901179158,
+              "0.9": 228.9213841711195
+            },
+            "true_t90_max_ms": 235.85602759693813
+          }
+        }
+      },
+      "results/raw/m6_step/gz": {
+        "label": "gz (ideal drive)",
+        "measured_at_commit": "5eba1c93849392a494047d6c3e9e89c943e931aa",
+        "measured_by": "python3 -m amr_bench.drive_step --runs 2 --seed 1 --out results/raw/m6_step/gz --repo . --drive gz",
+        "summary": {
+          "v start": {
+            "chain_ms": 39.99999999999959,
+            "missing": 0,
+            "n": 10,
+            "odom50_ms": 200.000000046046,
+            "overshoot_pct": 1.1479039940809344e-08,
+            "steady_err_pct": 1.609823385706477e-12,
+            "steady_std_pct": 4.3704349296941585e-11,
+            "true_ms": {
+              "0.1": 30.364335459118763,
+              "0.5": 150.36437557508364,
+              "0.9": 270.36443752838403
+            },
+            "true_t90_max_ms": 274.3674171830559
+          },
+          "v stop": {
+            "chain_ms": 38.9999999999997,
+            "missing": 0,
+            "n": 10,
+            "odom50_ms": 125.0000000523066,
+            "overshoot_pct": 0.0,
+            "steady_err_pct": -0.0,
+            "steady_std_pct": 0.0,
+            "true_ms": {
+              "0.1": 15.842247359093342,
+              "0.5": 76.09244512710234,
+              "0.9": 136.08613892421317
+            },
+            "true_t90_max_ms": 141.41721122904016
+          },
+          "w start": {
+            "chain_ms": 39.99999999999915,
+            "missing": 0,
+            "n": 20,
+            "odom50_ms": 150.00000011012915,
+            "overshoot_pct": 11.110098620505083,
+            "steady_err_pct": 11.10984570414475,
+            "steady_std_pct": 8.737659819930639e-05,
+            "true_ms": {
+              "0.1": 21.260795268943866,
+              "0.5": 109.16406892352626,
+              "0.9": 200.0305350970315
+            },
+            "true_t90_max_ms": 205.26716142701673
+          },
+          "w stop": {
+            "chain_ms": 38.00000000000381,
+            "missing": 0,
+            "n": 20,
+            "odom50_ms": 151.00000002770742,
+            "overshoot_pct": 0.0,
+            "steady_err_pct": 0.0,
+            "steady_std_pct": 0.0,
+            "true_ms": {
+              "0.1": 39.22064488036625,
+              "0.5": 111.22920289494331,
+              "0.9": 183.23351496452744
+            },
+            "true_t90_max_ms": 186.14375253493165
+          }
+        }
+      }
+    }
+  },
+  "git": {
+    "commit": "24cb934ee154542fac900a5d0f0e4ecd8a83bb3e",
+    "dirty": false
+  },
+  "host": {
+    "cpu_count": 20,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "governor": "powersave",
+    "hostname_hash": "4f27885b8d8a",
+    "kernel": "6.8.0-163-generic",
+    "kernel_version": "#163~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec 10 23:03:08 UTC ",
+    "python": "3.10.12",
+    "realtime_kernel": false,
+    "ros_distro": "humble",
+    "ros_domain_id": "42"
+  },
+  "seed": null,
+  "timestamp_utc": "2026-12-30T01:18:16+00:00"
+}

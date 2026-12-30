@@ -1,0 +1,95 @@
+{
+  "command": "python3 -m amr_bench.nav_report results/raw/m6/gz results/raw/m6/can results/raw/m6/can5 --out results/m6_nav --notes results/m6_nav.notes.md --repo .",
+  "configs": {
+    "results/m6_nav.notes.md": "9e6fd464fd785be641b31176b55f638c101e01cdf8c0baa93ff4ffcec035f61e",
+    "ros2_ws/src/amr_bench/config/nav_goals_test.yaml": "cc094338a9c458ba25e0a60a82e209fabaaaeeee21a33b7b9e6a2185b7fff68a"
+  },
+  "extra": {
+    "conditions": {
+      "results/raw/m6/can": {
+        "configs": {
+          "ros2_ws/src/amr_bench/config/nav_goals_test.yaml": "cc094338a9c458ba25e0a60a82e209fabaaaeeee21a33b7b9e6a2185b7fff68a",
+          "ros2_ws/src/amr_bringup/config/can_hardware.yaml": "ee6af29129b991af225827b55056ea1dc451050dcb07891f882bf142343d94c1",
+          "ros2_ws/src/amr_bringup/config/controllers.yaml": "96ae938e0629910808ae0d520799632a35d41c7af546494b837616a9a287da8c",
+          "ros2_ws/src/amr_ecu_sim/config/ecu_sim.yaml": "068498d2ce5a365b2fe6b165919aab94efaac9a870954cde1580b1ef18f095fc",
+          "ros2_ws/src/amr_fault_injector/scenarios/nominal.yaml": "aa8de3e3fa05077ba558e66c68002c0b522c1dfa2b791b27d8b5069942e38d73",
+          "ros2_ws/src/amr_gazebo/worlds/ward.sdf": "0f8907eba51e01759cca885b709af677c10832954d03ebd29c7fae98882b30f7",
+          "ros2_ws/src/amr_navigation/config/chain.yaml": "dfa91697c6592611fdcd74a2fdf2d6b3f44990934f9aa907f80d071f16bfc2f0",
+          "ros2_ws/src/amr_navigation/config/ekf.yaml": "ddc431b30a02990d85f3c2aa21d638181c64c934923389946df227cbee56466f",
+          "ros2_ws/src/amr_navigation/config/nav2.yaml": "763029d3217a444fbd1f1231eea29dc1b7f80b3ccc1522094a2ca9c2994bf59f",
+          "ros2_ws/src/amr_navigation/maps/speed_mask.pgm": "359354180b5792e1223d115990ab7ff2dd7c07d17241ab0f9a1b29f06032a78a",
+          "ros2_ws/src/amr_navigation/maps/ward.pgm": "58e5a459bc9534c6be05ec88a79cb5ef833bcf49786eb3ffacaa555caa79f091",
+          "ros2_ws/src/amr_navigation/maps/ward.yaml": "72462dab092bd8bca8e18dbc44c69cf43bbf43cbb59ca1309981d821ade093fd",
+          "ros2_ws/src/amr_safety/config/safety.yaml": "bd053741bb89cbf6a1fabc78ae60b5bb360348528ea27b962260bc5574c19507"
+        },
+        "label": "can",
+        "measured_at_commit": "59ebcf79a4c0f2713902a71cfdb6c91948359f1b",
+        "measured_by": "python3 -m amr_bench.nav_scenario --goals test --runs 5 --seed 1 --out results/raw/m6/can --repo . --drive can --loss 0",
+        "measured_dirty": false,
+        "seed": 1,
+        "timestamp_utc": "2026-12-30T00:10:53+00:00"
+      },
+      "results/raw/m6/can5": {
+        "configs": {
+          "ros2_ws/src/amr_bench/config/nav_goals_test.yaml": "cc094338a9c458ba25e0a60a82e209fabaaaeeee21a33b7b9e6a2185b7fff68a",
+          "ros2_ws/src/amr_bringup/config/can_hardware.yaml": "ee6af29129b991af225827b55056ea1dc451050dcb07891f882bf142343d94c1",
+          "ros2_ws/src/amr_bringup/config/controllers.yaml": "96ae938e0629910808ae0d520799632a35d41c7af546494b837616a9a287da8c",
+          "ros2_ws/src/amr_ecu_sim/config/ecu_sim.yaml": "068498d2ce5a365b2fe6b165919aab94efaac9a870954cde1580b1ef18f095fc",
+          "ros2_ws/src/amr_fault_injector/scenarios/loss_5pct.yaml": "3c1e705371d5437e55dcd8f855bcef5622985b6f531a8d070de71e274310d8dc",
+          "ros2_ws/src/amr_gazebo/worlds/ward.sdf": "0f8907eba51e01759cca885b709af677c10832954d03ebd29c7fae98882b30f7",
+          "ros2_ws/src/amr_navigation/config/chain.yaml": "dfa91697c6592611fdcd74a2fdf2d6b3f44990934f9aa907f80d071f16bfc2f0",
+          "ros2_ws/src/amr_navigation/config/ekf.yaml": "ddc431b30a02990d85f3c2aa21d638181c64c934923389946df227cbee56466f",
+          "ros2_ws/src/amr_navigation/config/nav2.yaml": "763029d3217a444fbd1f1231eea29dc1b7f80b3ccc1522094a2ca9c2994bf59f",
+          "ros2_ws/src/amr_navigation/maps/speed_mask.pgm": "359354180b5792e1223d115990ab7ff2dd7c07d17241ab0f9a1b29f06032a78a",
+          "ros2_ws/src/amr_navigation/maps/ward.pgm": "58e5a459bc9534c6be05ec88a79cb5ef833bcf49786eb3ffacaa555caa79f091",
+          "ros2_ws/src/amr_navigation/maps/ward.yaml": "72462dab092bd8bca8e18dbc44c69cf43bbf43cbb59ca1309981d821ade093fd",
+          "ros2_ws/src/amr_safety/config/safety.yaml": "bd053741bb89cbf6a1fabc78ae60b5bb360348528ea27b962260bc5574c19507"
+        },
+        "label": "can + 5 % loss",
+        "measured_at_commit": "59ebcf79a4c0f2713902a71cfdb6c91948359f1b",
+        "measured_by": "python3 -m amr_bench.nav_scenario --goals test --runs 5 --seed 1 --out results/raw/m6/can5 --repo . --drive can --loss 0.05",
+        "measured_dirty": false,
+        "seed": 1,
+        "timestamp_utc": "2026-12-30T00:32:42+00:00"
+      },
+      "results/raw/m6/gz": {
+        "configs": {
+          "ros2_ws/src/amr_bench/config/nav_goals_test.yaml": "cc094338a9c458ba25e0a60a82e209fabaaaeeee21a33b7b9e6a2185b7fff68a",
+          "ros2_ws/src/amr_bringup/config/controllers.yaml": "96ae938e0629910808ae0d520799632a35d41c7af546494b837616a9a287da8c",
+          "ros2_ws/src/amr_gazebo/worlds/ward.sdf": "0f8907eba51e01759cca885b709af677c10832954d03ebd29c7fae98882b30f7",
+          "ros2_ws/src/amr_navigation/config/chain.yaml": "dfa91697c6592611fdcd74a2fdf2d6b3f44990934f9aa907f80d071f16bfc2f0",
+          "ros2_ws/src/amr_navigation/config/ekf.yaml": "ddc431b30a02990d85f3c2aa21d638181c64c934923389946df227cbee56466f",
+          "ros2_ws/src/amr_navigation/config/nav2.yaml": "763029d3217a444fbd1f1231eea29dc1b7f80b3ccc1522094a2ca9c2994bf59f",
+          "ros2_ws/src/amr_navigation/maps/speed_mask.pgm": "359354180b5792e1223d115990ab7ff2dd7c07d17241ab0f9a1b29f06032a78a",
+          "ros2_ws/src/amr_navigation/maps/ward.pgm": "58e5a459bc9534c6be05ec88a79cb5ef833bcf49786eb3ffacaa555caa79f091",
+          "ros2_ws/src/amr_navigation/maps/ward.yaml": "72462dab092bd8bca8e18dbc44c69cf43bbf43cbb59ca1309981d821ade093fd",
+          "ros2_ws/src/amr_safety/config/safety.yaml": "bd053741bb89cbf6a1fabc78ae60b5bb360348528ea27b962260bc5574c19507"
+        },
+        "label": "gz (ideal drive)",
+        "measured_at_commit": "5eba1c93849392a494047d6c3e9e89c943e931aa",
+        "measured_by": "python3 -m amr_bench.nav_scenario --goals test --runs 5 --seed 1 --out results/raw/m6/gz --repo . --drive gz",
+        "measured_dirty": false,
+        "seed": 1,
+        "timestamp_utc": "2026-12-29T14:27:28+00:00"
+      }
+    }
+  },
+  "git": {
+    "commit": "24cb934ee154542fac900a5d0f0e4ecd8a83bb3e",
+    "dirty": false
+  },
+  "host": {
+    "cpu_count": 20,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "governor": "powersave",
+    "hostname_hash": "4f27885b8d8a",
+    "kernel": "6.8.0-163-generic",
+    "kernel_version": "#163~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec 10 23:03:08 UTC ",
+    "python": "3.10.12",
+    "realtime_kernel": false,
+    "ros_distro": "humble",
+    "ros_domain_id": "42"
+  },
+  "seed": null,
+  "timestamp_utc": "2026-12-30T01:18:15+00:00"
+}
