@@ -6,14 +6,14 @@ Resume here in a new session. Newest entry first.
 
 | Milestone | State |
 |---|---|
-| M0 Environment | done; repo public at github.com/muhammeteminayhan/amr-can-in-the-loop, CI green (build/test/lint/tidy job) |
+| M0 Environment | done; repo public at github.com/muhammeteminayhan/amr-can-in-the-loop, CI green again since 27b77e1 (it was red from the first M6 commit on: rosdep could not resolve amr_gazebo) |
 | M1 Robot + gz mode | done: `amr_gazebo` (Fortress ward world, gz_ros2_control, LiDAR, IMU), headless launch test, docs/m1_sim.md (TF tree, `ros2 control` lists) |
 | M2 Protocol + ECU | done except the recorded candump fixture (can-utils + vcan now available) |
 | M3 Hardware interface | done: lifecycle tests on simulated time + vcan e2e launch test (cmd ↔ odom) passing |
 | M4 Timing | done: results/m4_loop_mock.md, results/m4_can.md (3 rates × FIFO × stress, 60 s cells), results/m4_cyclictest.md (OS baseline), figures + metadata |
 | M5 Safety + fault injection | done on simulated time: docs/FMEA.md, `amr_fmea_tests` (F0–F10, E1–E6), results/fmea_sim.md; vcan false-trip run pending |
-| M6 Navigation, CAN in the loop | in progress: final measurement done at b53d4f5 (gz 30/30, can 30/30, can + 5 % 24/30 legs); open: the host-side command stall behind the can + 5 % CMD_TIMEOUT, step bench, report (see Next steps) |
-| M7 Packaging | not started |
+| M6 Navigation, CAN in the loop | done: results/m6_nav.md (gz, can, can + 5 %: 30/30 legs each), results/m6_step.md (step response), answer in README and interview notes |
+| M7 Packaging | README with headline numbers, mermaid, tables, demo GIF (docs/demo.gif, `amr_bench.nav_replay`), limitations, Jazzy notes, Turkish summary; CI green. Open: the user's review, license choice |
 
 ## Blockers (need the user)
 
@@ -33,43 +33,64 @@ Resume here in a new session. Newest entry first.
 - Fault injector (`amr_fault_injector`), e-stop node + safety supervisor (`amr_safety`).
 - Bench: `amr_bench` loop_jitter, bus_timing, cmd_latency, gtest_report, run_m4 (tables,
   histograms, metadata).
+- Navigation: `ros2 launch amr_navigation sim_nav.launch.py drive:=gz|can [loss:=0.05]`;
+  `amr_bench.nav_scenario` (locked goals, ground-truth metrics, relaunch on start-up
+  failures), `nav_report`, `drive_step` + `drive_step_report`, `nav_replay` (demo GIF).
 
 ## Next steps
 
-1. M2: record a candump fixture from the ECU sim on vcan (`amr_can_protocol/test/fixtures`).
-2. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run. M4
-   showed a non-RT ECU sim can stall 104 ms under stress-ng and trip the 100 ms link
-   timeout: run with the ECU sim at FIFO, and report the SCHED_OTHER case separately.
-3. M6 (resume here). Raw data, tools and the draft interview notes (Turkish) are in
-   results/raw (gitignored, on this machine): `m6/{gz,can,can5}` = the final measurement
-   at b53d4f5; `m6/at_6b5a972`, `m6/aborted_05b32e5` = earlier attempts (evidence);
-   `m6_hb_repro`, `m6_cmd_repro` = repro data; `m6_tools/` = scripts + `m6_notes_draft.md`.
-   a. vcan up (see Blockers).
-   b. Open finding first: can + 5 % run 2 lost all 6 legs to an ECU CMD_TIMEOUT 4.6 s
-      (sim) after enable. Repro `NOSTOP=1 LAUNCH_ARGS="loss:=0.05 seed:=11"
-      results/raw/m6_tools/repro.sh results/raw/m6_cmd_repro/loss5 10 60` (stopped after
-      5 tries for the shutdown) reproduced it in 2 of 5 tries (3.2 s, 5.2 s).
-      `python3 results/raw/m6_tools/cmd_gap.py results/raw/m6_cmd_repro/loss5` maps
-      candump to the ECU's own clock (WHEEL_FB stamps): in both faults the HOST sent no
-      WHEEL_CMD for 102 ms of ECU time (gap already on vcan0), so it is a host-side stall,
-      not frame loss. Gaps between commands otherwise <= 12 ms (host) / 30-40 ms (ECU side,
-      with drops). Not seen with loss 0 (0 of 10 repro tries, 0 of 5 can runs). To find:
-      why the host stops sending under loss; did HB_HOST stop too (whole controller
-      manager loop stalled) or only WHEEL_CMD (write() path)? Look at the CanSystem /
-      DriveClient path when ECU frames are dropped (E2E errors, RTT bookkeeping, rx
-      budget), and at the controller manager's threads (all FIFO 80 on CPU 4).
-      Hypotheses, unverified. Then fix + unit test + repro 10 tries.
-   c. If the fix touches the drive chain: re-run can + 5 % (and can) on the new commit
-      with `m6_final.sh` (edit to the conditions needed), else keep b53d4f5 data.
-   d. Step bench: `python3 -m amr_bench.drive_step --drive gz|can [--loss 0.05] --out
-      results/raw/m6_step/{gz,can,can5}` (2 runs each, ~3 min per run), then
-      `amr_bench.drive_step_report ... --out results/m6_step`.
-   e. `amr_bench.nav_report results/raw/m6/{gz,can,can5} --out results/m6_nav`; answer the
-      M6 question; RTF / use_sim_time / /clock delivery; interview-notes M6 section from
-      the draft.
-4. M7: README.
+1. User review of the README (headline numbers, limitations, Jazzy notes) and a license
+   (none in the repo yet: the user's choice).
+2. M2: record a candump fixture from the ECU sim on vcan (`amr_can_protocol/test/fixtures`),
+   decoded by cantools in pytest. Short, needs vcan, no Gazebo.
+3. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run:
+   announce it first. M4 showed that a non-RT ECU sim can stall 104 ms under stress-ng and
+   trip the 100 ms link timeout. Run with the ECU sim at FIFO and report the SCHED_OTHER
+   case separately. Then fill in the README's "Not measured yet".
+4. Optional, only after asking the user: O1–O3 from the brief; CycloneDDS
+   (`sudo apt install ros-humble-rmw-cyclonedds-cpp`) to compare the start-up failures and
+   the stall (PLAN D4); why the real-time factor dropped after the 2026-12-30 reboot
+   (gz 1.00 on kernel 6.8.0-149, 0.70 on 6.8.0-163; results/m6_nav.md notes).
+
+M6 raw data (gitignored, on this machine): `results/raw/m6/{gz,can,can5}` (final),
+`m6/at_*`, `m6/aborted_*` (earlier attempts), `m6_step/`, `m6_rtf_check/`, `m6_cmd_repro/`
+(the start-up stall), tools in `results/raw/m6_tools/`. Reports:
+`python3 -m amr_bench.nav_report results/raw/m6/{gz,can,can5} --out results/m6_nav --notes
+results/m6_nav.notes.md --repo .` and `python3 -m amr_bench.drive_step_report
+results/raw/m6_step/{gz,can,can5} --out results/m6_step --repo .`.
 
 ## Log
+
+### 2026-12-30 — session 3, night (user away until ~10:00)
+- The machine rebooted at ~03:06 (kernel 6.8.0-149 → 163) and the can measurement at
+  5eba1c9 stopped at 21 of 30 legs. The user brought vcan back up. Re-run whole at 59ebcf7:
+  can 30/30, can + 5 % 30/30 (one start-up failure: Nav2's bt_navigator stayed inactive,
+  relaunched); step bench gz, can, can + 5 % (2 runs each).
+- Real-time factor after the reboot 0.72–0.80 in can mode; a gz check run on the same boot
+  ran at 0.70, so it is the machine, not the drive (gz final at 1.00 was on the old boot).
+  Cause not found (no thermal throttling counted, NVIDIA driver loaded). In the report notes.
+- CI had been red since the first M6 commit: amr_navigation exec-depends on amr_gazebo,
+  which CI leaves out, so rosdep stopped in both jobs. 27b77e1 leaves both simulation
+  packages out; CI green.
+- M6 reports (results/m6_nav.md, results/m6_step.md), `nav_report --notes`, M6 interview
+  notes; M7: README rewritten, demo GIF from the recorded can + 5 % run 0
+  (`amr_bench.nav_replay`, a replay of ground truth on the SLAM map).
+
+### 2026-12-29 — session 3 (user present, then away)
+- The can + 5 % CMD_TIMEOUT at b53d4f5 was not frame loss. A/B launches (alternating
+  0 % / 5 % loss) faulted at 0 % too. A /proc thread sampler showed a ~0.34 s stall of
+  every /clock-woken thread in the controller manager, with CPU 4 mostly idle. It came at
+  start-up, while Nav2 activated its servers and the spawners joined as new DDS
+  participants. Old order: 5 of 42 launches stalled after ENABLED, and every stall ended in
+  CMD_TIMEOUT. The root cause inside Fast DDS was not found.
+- Fix: the drive is enabled last. 621ad2c configures the hardware first, spawns all
+  controllers with one spawner, then enables the drive once both Nav2 lifecycle managers
+  report `is_active`. 5eba1c9: drive_enable exits quietly on launch shutdown. Check: 30
+  launches, no stall or fault in the 28 that enabled; Nav2 hung at start-up in the other 2,
+  and the drive stayed off. Fisher p = 0.08 against 5/42; the mechanism is the stronger
+  argument. PLAN D4 third revision, FMEA H1/H9 (59ebcf7).
+- Final gz at 5eba1c9: 30/30, RTF 1.00. An overlapping Gazebo from another session during
+  run 0 had no visible effect (results/raw/m6/NOTES.md).
 
 ### 2026-12-19 — session 2 (user present, then away)
 - Repro after 455e1da: no HB_TIMEOUT, but every activation ended in a host link timeout

@@ -251,3 +251,130 @@ PREEMPT_RT değil, governor powersave; hücre başına 60 s; mikro saniye)
    ne kadarının döngünün kendisinden geldiğini ayırmak için. Aynı CPU, öncelik ve yük
    altında yalnızca uyanma gecikmesini ölçüyor. PREEMPT_RT'ye geçmeye değer mi sorusunun
    cevabı da buradan çıkıyor: işletim sistemi payı p99'da zaten ~15 µs, darboğaz döngü.
+
+## M6 — Navigasyon, CAN döngüde
+
+**Kurulum ve kararlar**
+- Harita slam_toolbox ile çıkarıldı; duvarlar SDF'teki gerçek konumlarından en fazla
+  0.095 m sapıyor. Konum AMCL + robot_localization (EKF: tekerlek odometrisi + IMU).
+- Nav2: MPPI denetleyici, Collision Monitor (durma ve yavaşlama poligonları), hız bölgesi
+  filtresi (odalarda %50, dolap daralmasında %60). Komut zinciri hepsi düz Twist:
+  Nav2 (MPPI → velocity_smoother) → twist_mux → Collision Monitor → safety_supervisor →
+  diff_drive_controller →
+  (gz: Gazebo eklemleri | can: CanSystem → vcan → hata enjektörü → ECU → motor modeli →
+  Gazebo eklemleri).
+- Test hedefleri ayar yapmadan önce kilitlendi (`nav_goals_test.yaml` + hash'i `.lock`'ta;
+  koşucu hash tutmazsa çalışmıyor). Ayar için ayrı hedef dosyası var; parametreler test
+  hedeflerine bakılarak ayarlanmadı.
+- Metrikler AMCL'den değil Gazebo'nun gerçek pozundan: yol uzunluğu, süre, engellere en
+  küçük mesafe (robotun ayak izi ile SDF'teki kutular arasında, haritadan değil), temas
+  (mesafenin 0'a indiği bölüm sayısı). Kurtarma sayısı Nav2'nin geri bildiriminden.
+  Başarı = Nav2 "succeeded" + gerçek pozda hedefe ≤ 0.35 m (hedef denetleyicinin 0.25 m
+  toleransı + 0.10 m konumlandırma hatası payı) + temas yok. Her koşuda tüm
+  düğümlerin use_sim_time değeri, RTF ve /clock'un duvar saatine göre teslimatı kaydediliyor.
+- can modunda ECU sim zamanında (`ecu_sim_gz --clock sim`): use_sim_time altında Humble'ın
+  ros2_control_node döngüsü /clock ile ilerliyor; duvar saatinde çalışan ECU, RTF < 1
+  olduğunda komutları seyrek görüp CMD_TIMEOUT veriyordu. Tek başına koşan ecu_sim (M3–M5
+  zamanlama ölçümleri) CLOCK_MONOTONIC'te kaldı.
+- Ölçüm koşucusu ölçmeden önce sistemin gerçekten ayağa kalktığını doğruluyor: /clock
+  akıyor mu, Nav2 eylem sunucusu var mı, bt_navigator aktif mi, ve (05b32e5'ten sonra
+  eklendi) komut zinciri uçtan uca çalışıyor mu: controller_server'ın komutlarının girdiği
+  yere (`/cmd_vel_nav`) küçük bir dönüş komutu gönderip sürüş denetleyicisinin girişinde
+  görmeyi bekliyor. Görmezse koşu "başlangıç hatası" olarak kaydediliyor ve yeniden
+  başlatılıyor; navigasyon sonucu sayılmıyor ama raporda ayrıca sayılıyor.
+
+**Hatalar ve dersler**
+- *Fast DDS başlangıç hataları (üç tür).* (1) Nav2 lifecycle manager'ın change_state
+  servis cevabı kayboluyor; Humble'da bu çağrının zaman aşımı yok, sistem sonsuza kadar
+  bekliyor. (2) gz_ros2_control eklentisi robot_description servis cevabını beklerken
+  Gazebo sunucusu hiç başlamıyor, /clock yok. (3) safety_supervisor'ın /cmd_vel_cm
+  aboneliği hiçbir yayıncıyla eşleşmedi: düğüm grafikte hiç görünmüyordu (abonelik
+  `_NODE_NAME_UNKNOWN_`), yayıncısı çalışıyordu; sürüş denetleyicisi koşu boyunca sıfır
+  aldı, Nav2 0.5 m/s komut verirken robot hiç kıpırdamadı. Üçü de CAN zincirinden
+  bağımsız (üçüncüsü gz modunda). Bilinen çözüm CycloneDDS'e geçmek; apt (sudo)
+  gerektirdiği ve ölçülen yığını değiştirdiği için bu milestone'da yapmadım, raporda
+  sınırlama olarak duruyor.
+- *Karışık zaman tabanı → sahte HB_TIMEOUT.* can modunda ECU sim zamanında, kontrol
+  döngüsü sim zamanında, ama host heartbeat'i duvar saatindeydi. /clock başlangıçta
+  0.3–1 s duruyor, sonra patlama halinde geliyor (100 ms duvar saatinde 398 ms sim);
+  patlamada heartbeat bir kez gitti, ECU'nun sim saati 251 ms ilerledi → HB_TIMEOUT
+  (6b5a972'de 5 can koşusunun 1'inde, robot hiç hareket etmedi). candump + /clock kaydı
+  ile ECU_FAULT çerçevesindeki "detail = 251 ms" eşleşti. Çözüm: CanSystem'de
+  `time_base: ros` — heartbeat ve bağlantı zaman aşımı ros2_control'ün read()/write()'a
+  verdiği zamanla ilerliyor; simülasyonda launch bunu otomatik seçiyor, donanımda
+  `steady`. Kanıt: düzeltmeden sonra etkinleştirme sonrası WHEEL_CMD/HB_HOST oranı her
+  denemede tam 5.00 (öncesinde 3.89–6.22).
+- *Kendi düzeltmemdeki hata.* İlk düzeltmeden sonra 10 denemenin 10'unda sürüş aktif
+  kalamadı. Geçici hata ayıklama çıktısı gösterdi: on_activate sırasında kontrol döngüsü
+  kaynak yöneticisinin kilidinde bekliyor, sonra read()'i beklemeden önce aldığı zamanla,
+  write()'ı taze zamanla çağırıyor. Callback süresi iki kez sayılmış oldu (bir kez
+  steady saatte, bir kez döngü zamanı adımı olarak); callback sırasında alınan çerçeveler
+  193 ms eski göründü → bağlantı zaman aşımı. Çözüm: callback'ten sonraki ilk döngü
+  zamanı adımında rx zamanlayıcıları yeniden başlıyor (sessiz bir ECU en fazla bir zaman
+  aşımı sonra yine yakalanıyor). Birim testi tam bu sırayı (bayat read, taze write)
+  üretiyor ve düzeltme olmadan kırılıyor. Ders: "kanıtladım" demeden önce düzeltmeyi
+  aynı gerçek senaryoda tekrar koştur; birim testleri benim varsaydığım sırayı test
+  ediyordu, ros2_control'ün gerçekte yaptığı sırayı değil.
+- *drive_enable erken pes ediyordu.* /clock başlamadan controller manager hiçbir servise
+  cevap vermiyor; script cevapsızlığı "bilinmeyen durum" sayıp 5 s sonra çıkıyordu (10
+  denemenin 3'ünde sürüş hiç etkinleşmedi). Artık süre dolana kadar yeniden deniyor.
+- *%5 kayıptaki tek kayıp koşu kayıp yüzünden değildi.* can + %5'in 2. koşusu, sürüş
+  etkinleştikten 4.6 s (sim) sonra ECU CMD_TIMEOUT ile 6 bacağın hepsini kaybetti. İlk
+  tahminim çerçeve kaybıydı; hata hep kayıplı koşulda görünüyordu. Kontrol: candump'ı
+  iki tarafta (vcan0 = host'un gönderdiği, vcan1 = ECU'nun aldığı) ECU'nun WHEEL_FB
+  içindeki saatine eşledim: hatadan önce host'un kendisi 102 ms (ECU zamanında) hiç
+  WHEEL_CMD göndermemişti, boşluk vcan0'da da var → host duraksaması, kayıp değil.
+  Kayıplı ve kayıpsız açılışları aynı oturumda sırayla koşturunca (A/B) %0'da da çıktı.
+  /proc'tan iş parçacığı örnekleyicisi (2 ms, root gerektirmiyor): duraksama boyunca
+  controller manager'ın /clock ile uyanan bütün iş parçacıkları sustu (1000+ uyanmadan
+  ~20'ye), CPU 4 çoğunlukla boştu → CPU açlığı değil; DDS ~0.34 s boyunca bu sürece veri
+  teslim etmedi (o sırada bazen /clock kaydedici, bazen ECU da etkilendi; Gazebo yayına
+  devam etti). Hepsi aynı anda: Nav2 lifecycle manager sunucuları sırayla aktive
+  ederken (yeni bond'lar) iki spawner aynı anda yeni katılımcı olarak geliyordu. Kararlı
+  durumda yeni süreçlerle controller manager servislerini çağırmak duraksama üretmedi.
+  42 açılışta 5 duraksama, 5'i de CMD_TIMEOUT; ECU doğru davrandı. Kök neden Fast DDS'in
+  içinde, bulamadım. Düzeltme: tork en son. Donanım önce sadece yapılandırılıyor (arayüzler
+  var, heartbeat gidiyor, ECU READY'de, komut zaman aşımı kurulu değil), tek spawner tüm
+  denetleyicileri başlatıyor, sürüş ancak Nav2'nin iki lifecycle manager'ı `is_active`
+  dedikten sonra etkinleşiyor. Gerçek robotta da doğru sıra bu. Ders: iki üç olaydan
+  "kayıplı koşulda oluyor, demek ki kayıp" çıkarımı yapma; önce kimin sustuğunu ölç
+  (host mu, hat mı), sonra koşulu karşılaştırmalı tekrarla.
+- *Düzeltmeyi nasıl doğruladım.* Eski sırayla 42 açılışta 5 duraksama vardı. Yeni sırayla
+  (621ad2c) aynı araçlarla 30 açılış yaptım, %0 ve %5 kayıp sırayla. Sürüşün etkinleştiği
+  28 açılışta hiç duraksama ya da hata yok. Kalan 2 açılışta Nav2 başlangıçta takıldı
+  (kaybolan change_state cevabı); sürüş doğru şekilde etkinleşmedi. 5/42'ye karşı 0/28
+  için Fisher testi p ≈ 0,08 veriyor, yani istatistik tek başına kanıt değil. Asıl argüman
+  mekanizma: ECU READY'deyken komut zaman aşımı kurulu değil, duraksamanın olduğu açılış
+  penceresinde sürüş artık etkin değil.
+- *CI 10 gün kırmızı kaldı, fark etmedim.* M6'nın ilk commit'inde amr_navigation,
+  amr_gazebo'ya bağımlı oldu. CI amr_gazebo'yu zaten dışarıda bırakıyordu; rosdep bağımlılığı
+  çözemeyip iki işte de durdu. Yerelde her şey geçtiği için görmedim. Düzeltme: iki
+  simülasyon paketini tek bir listede dışarıda bırakmak. Ders: her push'tan sonra CI'ın
+  sonucuna bak; yerelde geçen test CI'da geçtiği anlamına gelmiyor.
+- *Ölçüm ortasında makine yeniden başladı.* can koşulu 30 bacağın 21'inde kesildi. Kısmi
+  veriyi yeni koşularla birleştirmedim; koşulu baştan koşturdum, kesilen veriyi ayrı
+  klasörde tuttum. Aynı makinede başka bir oturumun Gazebo'su bir koşuyla çakıştığında da
+  o koşunun RTF'ini ve bacak sürelerini diğerleriyle karşılaştırıp not düştüm.
+
+**Sonuçlar**
+- Son ölçüm (gz 5eba1c9, can ve can + %5 59ebcf7; aralarındaki tek fark docs/FMEA.md):
+  üç koşulda da 30 bacağın 30'u başarılı. Görev süresi medyanı 182,2 / 183,6 / 181,1 s,
+  yol 60,6 m, engellere en küçük mesafe 0,14–0,15 m. Temas ve kurtarma davranışı yok.
+- Adım yanıtı: CAN zinciri adımın %50'sine varışa 16–40 ms ekliyor (bir veri yolu
+  periyodu, ECU'nun PI döngüsü ve motor gecikmesi); kalkışta %11 aşma var. %5 kayıp
+  bunun üstüne 2–3 ms ekliyor.
+- *Ana sorunun cevabı.* Zincir çalıştığında navigasyon neredeyse hiç değişmedi, çünkü
+  Nav2'nin komutları zaten rampa: MPPI 20 Hz'de, velocity_smoother ivmeyi 0,8 m/s² ile
+  sınırlıyor. Sürüşün ek gecikmesi bir denetleyici periyodundan (50 ms) kısa. Kayıp
+  çerçeve 10 ms sonra yenisiyle değişiyor; bu süre 100 ms'lik zaman aşımının çok
+  içinde. Navigasyonu asıl değiştiren entegrasyon hatalarıydı: karışık zaman tabanı,
+  çift sayılan callback süresi ve başlangıçtaki DDS duraksaması. Bunları ancak zincirin
+  tamamı döngüdeyken görebildim. Düzeltilene kadar koşu kaybettirdiler (6b5a972'de can
+  24/30, b53d4f5'te can + %5 24/30).
+- *RTF iki açılış arasında farklıydı.* gz'de 1,00, can'da 0,74, can + %5'te 0,80 çıktı. İlk
+  bakışta "CAN modu simülasyonu yavaşlatıyor" gibi görünüyordu. Kontrol için yeni
+  açılışta bir gz koşusu yaptım: o da 0,70 çıktı. Yani sebep sürüş modu değil, yeniden
+  başlatmadan sonraki makine durumu (çekirdek de 6.8.0-149'dan 163'e geçmişti); kök
+  nedeni bulamadım. Bütün düğümler sim zamanında, ECU /clock ile kilitli. Ayrıca
+  b53d4f5'teki can ölçümü RTF 1,00'da aynı sonucu vermişti. Bu yüzden karşılaştırma
+  geçerli; not raporda duruyor.
