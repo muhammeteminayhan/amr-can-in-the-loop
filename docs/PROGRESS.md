@@ -49,8 +49,12 @@ Resume here in a new session. Newest entry first.
    case separately. Then fill in the README's "Not measured yet".
 4. Optional, only after asking the user: O1–O3 from the brief; CycloneDDS
    (`sudo apt install ros-humble-rmw-cyclonedds-cpp`) to compare the start-up failures and
-   the stall (PLAN D4); why the real-time factor dropped after the 2026-12-30 reboot
-   (gz 1.00 on kernel 6.8.0-149, 0.70 on 6.8.0-163; results/m6_nav.md notes).
+   the stall (PLAN D4).
+5. Long runs (M5 false trips): the laptop firmware caps the package at ~10 W under
+   sustained load, and every core then runs at 400 MHz for tens of seconds
+   (results/m6_nav.md notes). Whether the vendor power mode avoids it is the user's
+   decision, since it is a host setting. The cap is now recorded: per run by clock_probe,
+   and at collection time in the host metadata.
 
 M6 raw data (gitignored, on this machine): `results/raw/m6/{gz,can,can5}` (final),
 `m6/at_*`, `m6/aborted_*` (earlier attempts), `m6_step/`, `m6_rtf_check/`, `m6_cmd_repro/`
@@ -72,6 +76,10 @@ results/raw/m6_step/{gz,can,can5} --out results/m6_step --repo .`.
 - CI had been red since the first M6 commit: amr_navigation exec-depends on amr_gazebo,
   which CI leaves out, so rosdep stopped in both jobs. 27b77e1 leaves both simulation
   packages out; CI green.
+- RTF cause found (hint from the other session on this machine, confirmed by a gz run with
+  a 1 s sampler, results/raw/m6_power_check): under load the firmware's RAPL limit over MMIO
+  falls from 140 W to 10 W, all cores run at 400 MHz for 40–50 s, and the RTF is ~0.25 in
+  those windows. c7400cf records the limit and the clock (clock_probe, host metadata).
 - M6 reports (results/m6_nav.md, results/m6_step.md), `nav_report --notes`, M6 interview
   notes; M7: README rewritten, demo GIF from the recorded can + 5 % run 0
   (`amr_bench.nav_replay`, a replay of ground truth on the SLAM map).

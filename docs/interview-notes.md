@@ -373,8 +373,14 @@ PREEMPT_RT değil, governor powersave; hücre başına 60 s; mikro saniye)
   24/30, b53d4f5'te can + %5 24/30).
 - *RTF iki açılış arasında farklıydı.* gz'de 1,00, can'da 0,74, can + %5'te 0,80 çıktı. İlk
   bakışta "CAN modu simülasyonu yavaşlatıyor" gibi görünüyordu. Kontrol için yeni
-  açılışta bir gz koşusu yaptım: o da 0,70 çıktı. Yani sebep sürüş modu değil, yeniden
-  başlatmadan sonraki makine durumu (çekirdek de 6.8.0-149'dan 163'e geçmişti); kök
-  nedeni bulamadım. Bütün düğümler sim zamanında, ECU /clock ile kilitli. Ayrıca
-  b53d4f5'teki can ölçümü RTF 1,00'da aynı sonucu vermişti. Bu yüzden karşılaştırma
-  geçerli; not raporda duruyor.
+  açılışta bir gz koşusu yaptım: o da 0,70 çıktı, yani sebep sürüş modu değildi. Önce kök
+  nedeni bulamadım: ısıl kısma sayaçları sıfırdı, sıcaklık normaldi. Aynı makinede çalışan
+  başka bir oturum ipucunu verdi; ben ölçerek doğruladım. Laptop'un firmware'i sürekli
+  yükte paket güç limitini düşürüyor. RAPL'ın MMIO arayüzündeki limit 140 W'tan 10 W'a
+  iniyor; MSR'deki limit 115 W'ta sabit kalıyor. Limit 10 W'ta kaldığı 40–50 s boyunca
+  bütün çekirdekler 400 MHz'de çalışıyor. Saniyede bir örnekleyerek yaptığım gz koşusunda
+  RTF tam o pencerelerde 0,25'e düştü, geri kalanında 1,00'dı. Bütün düğümler sim
+  zamanında ve ECU /clock ile kilitli olduğu için yavaşlama her şeyi eşit etkiliyor.
+  Ayrıca b53d4f5'teki can ölçümü RTF 1,00'da aynı sonucu vermişti. Bu yüzden
+  karşılaştırma geçerli. Ders: metadata'da governor yetmiyor, güç limiti ve frekans da
+  kayıtta olmalı. clock_probe artık her koşuda ikisini de saniyede bir yazıyor.

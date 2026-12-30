@@ -163,10 +163,11 @@ controller's input; the controller's acceleration limit alone takes 150 / 75 / 1
 
   Until each fix, these faults stopped whole runs: can lost 6 of 30 legs at 6b5a972, and
   can + 5 % lost 6 of 30 at b53d4f5 ([docs/PLAN.md](docs/PLAN.md) D4).
-- The real-time factor differed between two boots of the machine: gz ran at 1.00, can at
-  0.74 and can + 5 % at 0.80. A gz check run on the second boot also ran at 0.70, so the
-  drive was not the cause. Every node runs on sim time, and an earlier can measurement at
-  RTF 1.00 gave the same result (the report's notes).
+- The real-time factor was lower in the can conditions (0.74 and 0.80; gz 1.00), but the
+  drive was not the cause. Under sustained load the laptop firmware lowered the package
+  power limit to 10 W, and every core then ran at 400 MHz for tens of seconds. A gz run on
+  the same boot was just as slow (0.70). Every node runs on sim time, and an earlier can
+  measurement at RTF 1.00 gave the same result (the report's notes).
 
 ## Quick start
 
@@ -201,6 +202,11 @@ The project uses `ROS_DOMAIN_ID=42` and runs every ROS command in a clean shell
   DDS (cause not found) therefore once tripped the ECU command timeout in 5 of 42 launches.
   Enabling the drive last fixed it in the measurements (0 of 28), but the stall itself is
   not explained; CycloneDDS was not tried ([docs/PLAN.md](docs/PLAN.md), D4).
+- **Laptop power capping.** Under sustained load the firmware lowers the package power
+  limit to ~10 W, and every core then runs at 400 MHz for tens of seconds. Thermal counters
+  do not show it. In M6 this lowered Gazebo's real-time factor; the sim-time results are
+  unaffected. The M4 timing cells ran before this was known and did not record the limit,
+  so their stress cells may include capped periods. The benches record it now.
 - **Small navigation sample.** M6 uses 6 locked goals × 5 runs per condition in one world;
   small differences in success rate are within noise.
 - **Not measured yet:** false trips per hour in a long vcan run, and a recorded candump
