@@ -209,8 +209,7 @@ The project uses `ROS_DOMAIN_ID=42` and runs every ROS command in a clean shell
   so their stress cells may include capped periods. The benches record it now.
 - **Small navigation sample.** M6 uses 6 locked goals × 5 runs per condition in one world;
   small differences in success rate are within noise.
-- **Not measured yet:** false trips per hour in a long vcan run, and a recorded candump
-  fixture for the protocol test.
+- **Not measured yet:** false trips per hour in a long vcan run.
 
 ## Porting to Jazzy
 

@@ -8,7 +8,7 @@ Resume here in a new session. Newest entry first.
 |---|---|
 | M0 Environment | done; repo public at github.com/muhammeteminayhan/amr-can-in-the-loop, CI green again since 27b77e1 (it was red from the first M6 commit on: rosdep could not resolve amr_gazebo) |
 | M1 Robot + gz mode | done: `amr_gazebo` (Fortress ward world, gz_ros2_control, LiDAR, IMU), headless launch test, docs/m1_sim.md (TF tree, `ros2 control` lists) |
-| M2 Protocol + ECU | done except the recorded candump fixture (can-utils + vcan now available) |
+| M2 Protocol + ECU | done: the recorded candump session (test/fixtures/ecu_session.log, `amr_bench.can_fixture`) is decoded by cantools in test_dbc.py and checked against the protocol |
 | M3 Hardware interface | done: lifecycle tests on simulated time + vcan e2e launch test (cmd ↔ odom) passing |
 | M4 Timing | done: results/m4_loop_mock.md, results/m4_can.md (3 rates × FIFO × stress, 60 s cells), results/m4_cyclictest.md (OS baseline), figures + metadata |
 | M5 Safety + fault injection | done on simulated time: docs/FMEA.md, `amr_fmea_tests` (F0–F10, E1–E6), results/fmea_sim.md; vcan false-trip run pending |
@@ -41,8 +41,13 @@ Resume here in a new session. Newest entry first.
 
 1. User review of the README (headline numbers, limitations, Jazzy notes) and a license
    (none in the repo yet: the user's choice).
-2. M2: record a candump fixture from the ECU sim on vcan (`amr_can_protocol/test/fixtures`),
-   decoded by cantools in pytest. Short, needs vcan, no Gazebo.
+2. Two protocol findings from the recorded session (fixtures/README.md), not fixed yet,
+   the user decides: (a) a re-configured host drive starts its E2E counters at 0, the ECU
+   counts the jump as sequence errors (0 → 3) and rejects the first ENABLE (the retry
+   gets through 53 ms later). Fix either on the host (keep the counters across
+   configure) or in the ECU (a receiver silent longer than its timeout takes the next
+   counter as a new reference). (b) HB_HOST is sent every 50 or 60 ms, not 50: "due"
+   is checked on the 10 ms write() cycle; schedule it as last + period instead.
 3. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run:
    announce it first. M4 showed that a non-RT ECU sim can stall 104 ms under stress-ng and
    trip the 100 ms link timeout. Run with the ECU sim at FIFO and report the SCHED_OTHER
@@ -64,6 +69,18 @@ results/m6_nav.notes.md --repo .` and `python3 -m amr_bench.drive_step_report
 results/raw/m6_step/{gz,can,can5} --out results/m6_step --repo .`.
 
 ## Log
+
+### 2026-12-30 — session 3, afternoon (user present)
+- The machine had rebooted again; the user brought vcan back up.
+- M2 closed: `amr_bench.can_fixture` (d439435) records one scripted session on vcan0
+  (boot, enable, drive 0.5 m/s, e-stop, controlled stop, release, enable again, disable)
+  with the host stack, the ECU sim and the e-stop node. The fixture
+  `amr_can_protocol/test/fixtures/ecu_session.log` (2060 frames, 10.5 s, 91 kB) has
+  metadata and a timeline (fixtures/README.md). test_dbc.py checks counters, the state
+  sequence and the cause of each transition, the ECU_FAULT event, the command echo, speed
+  tracking and the stop; a corrupted copy (one frame or the release dropped) fails.
+- Two findings from that log: the counter restart after re-configure, and the
+  50/60 ms host heartbeat. Next steps, item 2.
 
 ### 2026-12-30 — session 3, night (user away until ~10:00)
 - The machine rebooted at ~03:06 (kernel 6.8.0-149 → 163) and the can measurement at

@@ -1,0 +1,98 @@
+{
+  "command": "python3 -m amr_bench.can_fixture --work results/raw/can_fixture/final --out ros2_ws/src/amr_can_protocol/test/fixtures/ecu_session.log",
+  "configs": {
+    "ros2_ws/src/amr_bringup/config/can_hardware.yaml": "ee6af29129b991af225827b55056ea1dc451050dcb07891f882bf142343d94c1",
+    "ros2_ws/src/amr_bringup/config/controllers.yaml": "96ae938e0629910808ae0d520799632a35d41c7af546494b837616a9a287da8c",
+    "ros2_ws/src/amr_bringup/launch/can.launch.py": "37076765f9ddfb8a5af1a189ea09ae73053ba39f7e06dae3742cb34d52bb74f3",
+    "ros2_ws/src/amr_bringup/launch/control.launch.py": "8e833d8644fd6264806281ffe18863dbec73a80246e357d2d6ee5214f37b8106",
+    "ros2_ws/src/amr_can_protocol/dbc/amr.dbc": "ec8fc617d7abab0f824fd1ec7bb1c1cbfed8da5449301d50bc7bfe2241433220",
+    "ros2_ws/src/amr_ecu_sim/config/ecu_sim.yaml": "068498d2ce5a365b2fe6b165919aab94efaac9a870954cde1580b1ef18f095fc"
+  },
+  "extra": {
+    "disabled": true,
+    "error": null,
+    "events": [
+      [
+        "ecu READY",
+        1798638984.21708
+      ],
+      [
+        "ecu ENABLED",
+        1798638985.2174
+      ],
+      [
+        "drive",
+        1798638985.725915
+      ],
+      [
+        "estop engaged",
+        1798638987.728747
+      ],
+      [
+        "ecu ESTOP",
+        1798638987.737349
+      ],
+      [
+        "command stopped",
+        1798638988.044156
+      ],
+      [
+        "estop disengaged, release requested",
+        1798638990.103334
+      ],
+      [
+        "ecu READY",
+        1798638990.22733
+      ],
+      [
+        "enable again",
+        1798638990.735455
+      ],
+      [
+        "ecu ENABLED",
+        1798638992.237638
+      ],
+      [
+        "disable",
+        1798638992.745614
+      ],
+      [
+        "ecu READY",
+        1798638993.247631
+      ],
+      [
+        "stop the stack",
+        1798638993.755547
+      ]
+    ],
+    "frames": 2060,
+    "rc_estop_node": 0,
+    "rc_launch": 0,
+    "re_enable_rc": 0,
+    "re_enabled": true,
+    "release_accepted_by_node": true,
+    "span_s": 10.48
+  },
+  "git": {
+    "commit": "d4394351d2f3a9f7e51f4ab4ed232fdebc7a97f0",
+    "dirty": false
+  },
+  "host": {
+    "cpu_count": 20,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "governor": "powersave",
+    "hostname_hash": "4f27885b8d8a",
+    "kernel": "6.8.0-163-generic",
+    "kernel_version": "#163~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec 10 23:03:08 UTC ",
+    "power_limit_w": {
+      "package_mmio": 140.0,
+      "package_msr": 115.0
+    },
+    "python": "3.10.12",
+    "realtime_kernel": false,
+    "ros_distro": "humble",
+    "ros_domain_id": "42"
+  },
+  "seed": null,
+  "timestamp_utc": "2026-12-30T13:56:34+00:00"
+}

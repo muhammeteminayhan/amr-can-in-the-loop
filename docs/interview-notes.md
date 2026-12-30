@@ -65,6 +65,27 @@ Her milestone sonunda: verilen tasarım kararları, alternatifleri, neden bunu s
    robotun kendi kendine tekrar hareket etmesi demek. Reset bilinçli bir operatör eylemi
    olmalı ve sadece duran sistemde kabul edilmeli.
 
+**Kayıtlı CAN oturumu (fixture, 2026-12-30)**
+- `amr_bench.can_fixture`, vcan0 üzerinde gerçek host yığını, ECU sim ve e-stop düğümüyle
+  betikli bir oturum kaydediyor: açılış, enable, 0.5 m/s sürüş, e-stop, kontrollü duruş,
+  bırakma, tekrar enable, disable. Log 10.5 s, 2060 çerçeve, metadata'sı yanında.
+- Test yalnızca "çözülüyor mu" diye bakmıyor, protokolün özelliklerini de kontrol ediyor:
+  sayaçlar, durum sırası, her geçişin nedeni (son MODE_REQ / ESTOP_CMD), ECU_FAULT'un
+  hemen gelmesi (0.6 ms), komut sayacı yankısı, hız takibi (%2) ve e-stop sonrası duruş.
+  Fixture'dan tek bir çerçeve ya da bırakma çerçevesi silinince ilgili test kırılıyor.
+- Kayıt iki şey gösterdi, birim testleri göstermemişti. (1) Donanım tekrar
+  configure edilince host sayaçları 0'dan başlıyor. ECU eski referansı tuttuğu için bunu
+  sıra hatası sayıyor (0 → 3) ve ilk ENABLE'ı reddediyor; tekrar deneme 53 ms sonra
+  geçiyor. (2) HB_HOST 50 ms değil, 50 veya 60 ms'de bir gidiyor: "50 ms geçti mi"
+  kontrolü 10 ms'lik write() döngüsünde yapılıyor ve `last = now` ile kayıyor. Henüz
+  düzeltilmedi; karar kullanıcıda.
+
+**Sorular**
+4. *Fixture neden bir birim testinden daha değerli?* — Birim testi iki tarafı tek tek
+   kendi varsayımlarıyla sınar. Kayıt, iki gerçek uygulamanın birbirini nasıl gördüğünü
+   gösterir. Sayaç sıfırlanması da ancak tam bir yaşam döngüsünde (e-stop → tekrar
+   configure) ortaya çıktı.
+
 ## M3 — ros2_control donanım arayüzü
 
 **Kararlar**
