@@ -138,7 +138,13 @@ def time_base(c: Condition) -> dict[str, Any]:
                 ages[topic] = max(ages.get(topic, 0.0), a["max_abs_s"])
     nodes = max((len(r.get("use_sim_time", [])) for r in c.runs), default=0)
     clock = [r["clock_delivery"] for r in c.runs if r.get("clock_delivery", {}).get("n")]
+    power = [d["power"] for d in clock if d.get("power", {}).get("limit_min_w") is not None]
     return {
+        "power_runs": len(power),
+        "power_min_w": min((p["limit_min_w"] for p in power), default=math.nan),
+        "power_low_s": sum(p["samples_limit_at_or_below_15w"] for p in power),
+        "power_s": sum(p["n"] for p in power),
+        "mhz_min": min((p["mhz_mean_min"] for p in power), default=math.nan),
         "nodes": nodes,
         "off": sorted(off),
         "unexplained": sorted(unexplained),
@@ -276,8 +282,9 @@ def render(
         "",
         "| Condition | Nodes checked | use_sim_time not true | Unexplained | "
         "Max abs(stamp − /clock) per topic (s) | /clock: longest gap (ms) | "
-        "gaps > 100 ms | most sim time in 100 ms wall (ms) |",
-        "|---|---|---|---|---|---|---|---|",
+        "gaps > 100 ms | most sim time in 100 ms wall (ms) | "
+        "Firmware power limit: min (W), s at ≤ 15 W | Mean CPU clock, min (MHz) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for c in conds:
         tb = time_base(c)
@@ -287,9 +294,15 @@ def render(
             if tb["clock_runs"]
             else "– | – | –"
         )
+        power = (
+            f"{_f(tb['power_min_w'], 0)}, {tb['power_low_s']} of {tb['power_s']} s | "
+            f"{_f(tb['mhz_min'], 0)}"
+            if tb["power_runs"]
+            else "not recorded | not recorded"
+        )
         out.append(
             f"| {c.label} | {tb['nodes']} | {', '.join(tb['off']) or 'none'} | "
-            f"{', '.join(tb['unexplained']) or 'none'} | {ages} | {clock} |"
+            f"{', '.join(tb['unexplained']) or 'none'} | {ages} | {clock} | {power} |"
         )
     out += [
         "",
@@ -302,6 +315,11 @@ def render(
         "timing each message against CLOCK_MONOTONIC (worst over the runs). A long gap "
         "followed by a lot of sim time in a short wall time is a stall and a burst: every "
         "sim-time node stands still, then races to catch up.",
+        "",
+        "Power columns (sampled once a second by the same probe): the package power limit "
+        "the laptop firmware sets (Intel RAPL over MMIO) and the mean clock of all CPUs. When "
+        "the firmware lowers the limit to ~10 W, every core drops to ~400 MHz and Gazebo "
+        "falls behind real time.",
     ]
 
     can = [(c, can_counters(c)) for c in conds if c.drive == "can"]

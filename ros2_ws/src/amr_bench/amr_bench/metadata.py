@@ -2,7 +2,7 @@
 
 Every number in the README must trace back to a run. This module records what
 was run (command line, config files and their hashes, seed), where (commit SHA,
-dirty flag, kernel, CPU, governor) and when.
+dirty flag, kernel, CPU, governor, package power limits) and when.
 """
 
 from __future__ import annotations
@@ -50,6 +50,15 @@ def _read_first_line(path: str) -> str | None:
         return None
 
 
+def _power_limit_w(zone: str) -> float | None:
+    """Long-term package power limit of an Intel RAPL zone, W (None where unreadable)."""
+    text = _read_first_line(f"/sys/class/powercap/{zone}/constraint_0_power_limit_uw")
+    try:
+        return round(int(text) / 1e6, 1) if text else None
+    except ValueError:
+        return None
+
+
 def host_info() -> dict[str, Any]:
     cpu_model = None
     try:
@@ -68,6 +77,12 @@ def host_info() -> dict[str, Any]:
         "cpu_model": cpu_model,
         "cpu_count": os.cpu_count(),
         "governor": _read_first_line("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
+        # The firmware (MMIO) limit is the one that falls under sustained load on the M6
+        # laptop; at collection time only, the probes sample it during runs.
+        "power_limit_w": {
+            "package_mmio": _power_limit_w("intel-rapl-mmio:0"),
+            "package_msr": _power_limit_w("intel-rapl:0"),
+        },
         "python": sys.version.split()[0],
         "ros_distro": os.environ.get("ROS_DISTRO"),
         "ros_domain_id": os.environ.get("ROS_DOMAIN_ID"),

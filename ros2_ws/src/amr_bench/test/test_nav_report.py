@@ -117,3 +117,32 @@ def test_main_writes_report_meta_and_figure(tmp_path: Path):
     assert (tmp_path / "m6_nav_paths.png").stat().st_size > 10_000
     meta = json.loads(out.with_suffix(".meta.json").read_text())
     assert next(iter(meta["extra"]["conditions"].values()))["label"] == "gz (ideal drive)"
+
+
+def test_power_columns(tmp_path: Path):
+    def delivery(limit_min, low, n, mhz):
+        return {
+            "n": 100,
+            "max_gap_ms": 20.0,
+            "gaps_over_ms": {"50": 0, "100": 0, "200": 0},
+            "max_sim_ms_per_100ms_wall": 101.0,
+            "power": {
+                "n": n,
+                "limit_min_w": limit_min,
+                "samples_limit_at_or_below_15w": low,
+                "mhz_mean_min": mhz,
+            },
+        }
+
+    gz = tmp_path / "gz"
+    can = tmp_path / "can"
+    write_condition(gz, "gz", 0.0, [run(0, [leg("a")])])  # older run: no probe data
+    runs = [
+        run(0, [leg("a")], clock_delivery=delivery(10.0, 45, 200, 400)),
+        run(1, [leg("a")], clock_delivery=delivery(22.0, 0, 190, 1300)),
+    ]
+    write_condition(can, "can", 0.0, runs)
+    conds = [nav_report.load_condition(gz), nav_report.load_condition(can)]
+    text = nav_report.render(conds, ["a"], {"git": {}, "host": {}}, "fig.png")
+    assert "| not recorded | not recorded |" in text
+    assert "| 10, 45 of 390 s | 400 |" in text

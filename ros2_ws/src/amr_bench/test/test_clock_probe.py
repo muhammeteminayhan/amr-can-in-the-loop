@@ -1,4 +1,6 @@
-from amr_bench.clock_probe import ClockStats
+from pathlib import Path
+
+from amr_bench.clock_probe import ClockStats, PowerStats
 
 
 def test_steady_clock_has_no_gaps_or_bursts():
@@ -32,3 +34,29 @@ def test_backwards_sim_time_is_counted():
     for wall, sim in ((0.0, 1.0), (0.001, 1.001), (0.002, 0.5), (0.003, 0.501)):
         st.add(wall, sim)
     assert st.summary()["backwards"] == 1
+
+
+def test_power_stats_count_low_limit_and_low_clock(tmp_path: Path):
+    limit = tmp_path / "limit_uw"
+    cpus = [tmp_path / f"cpu{i}_freq" for i in range(2)]
+    for c in cpus:
+        c.write_text("0\n")
+    st = PowerStats(str(limit), str(tmp_path / "cpu*_freq"))
+    for k, (w, khz) in enumerate(((140, 3_000_000), (10, 400_000), (10, 400_000), (22, 2_000_000))):
+        limit.write_text(f"{w * 1_000_000}\n")
+        for c in cpus:
+            c.write_text(f"{khz}\n")
+        st.sample(float(k))
+    s = st.summary()
+    assert (s["limit_min_w"], s["limit_max_w"]) == (10.0, 140.0)
+    assert s["samples_limit_at_or_below_15w"] == 2
+    assert (s["mhz_mean_min"], s["samples_mhz_below_500"]) == (400, 2)
+    assert s["series"][1] == [1.0, 10.0, 400]
+
+
+def test_power_stats_without_the_files(tmp_path: Path):
+    st = PowerStats(str(tmp_path / "missing"), str(tmp_path / "none*"))
+    st.sample(0.0)
+    s = st.summary()
+    assert s["limit_min_w"] is None and s["mhz_mean_min"] is None
+    assert s["series"] == [[0.0, None, None]]

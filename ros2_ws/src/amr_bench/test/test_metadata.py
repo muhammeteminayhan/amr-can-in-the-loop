@@ -34,6 +34,7 @@ def test_collect_records_commit_config_hash_and_seed(tmp_path: Path) -> None:
     assert meta["seed"] == 7
     assert meta["configs"]["scenario.yaml"] == metadata.file_sha256(cfg)  # repo-relative
     assert meta["host"]["kernel"]
+    assert set(meta["host"]["power_limit_w"]) == {"package_mmio", "package_msr"}
 
 
 def test_write_and_footer_roundtrip(tmp_path: Path) -> None:
