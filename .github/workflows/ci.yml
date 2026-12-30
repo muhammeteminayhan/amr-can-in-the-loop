@@ -15,6 +15,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Gazebo and Nav2 packages are not built here (amr_navigation's launch files need both).
+env:
+  SIM_PKGS: amr_gazebo amr_navigation
+  SIM_PKGS_RE: amr_gazebo|amr_navigation
+
 jobs:
   build-test:
     name: build + test + lint (ROS 2 Humble)
@@ -38,15 +43,15 @@ jobs:
           apt-get install -y --no-install-recommends python3-pip clang-format clang-tidy can-utils
           python3 -m pip install -r requirements-dev.txt
           rosdep update --rosdistro humble
-          rosdep install --from-paths $(ls -d ros2_ws/src/*/ | grep -v amr_gazebo) --ignore-src -y --rosdistro humble
+          rosdep install --from-paths $(ls -d ros2_ws/src/*/ | grep -vE "$SIM_PKGS_RE") --ignore-src -y --rosdistro humble
 
       - name: Build (warnings are errors)
         shell: bash
-        run: make build BUILD_TYPE=Release SKIP_PKGS=amr_gazebo
+        run: make build BUILD_TYPE=Release SKIP_PKGS="$SIM_PKGS"
 
       - name: Unit tests
         shell: bash
-        run: make test SKIP_PKGS=amr_gazebo
+        run: make test SKIP_PKGS="$SIM_PKGS"
 
       - name: Format + ruff
         shell: bash
@@ -116,6 +121,6 @@ jobs:
         run: |
           python3 -m pip install -r requirements-dev.txt
           rosdep update --rosdistro humble
-          rosdep install --from-paths $(ls -d ros2_ws/src/*/ | grep -v amr_gazebo) --ignore-src -y --rosdistro humble
-          make build BUILD_TYPE=Release SKIP_PKGS=amr_gazebo
-          make test-vcan SKIP_PKGS=amr_gazebo
+          rosdep install --from-paths $(ls -d ros2_ws/src/*/ | grep -vE "$SIM_PKGS_RE") --ignore-src -y --rosdistro humble
+          make build BUILD_TYPE=Release SKIP_PKGS="$SIM_PKGS"
+          make test-vcan SKIP_PKGS="$SIM_PKGS"
