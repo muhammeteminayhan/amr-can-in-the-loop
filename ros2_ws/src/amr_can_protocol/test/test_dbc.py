@@ -132,6 +132,7 @@ ENCODER_CPR = 16384
 STOP_SPEED = 0.3  # rad/s, stop_speed_threshold
 STOP_MAX_TIME_S = 1.5
 NEW_SEQUENCE_AFTER_S = 1.0  # a sender silent this long may start its counter again
+TICK_S = 0.010  # the 10 ms loop both host-side senders run in
 
 
 @pytest.fixture(scope="module")
@@ -185,8 +186,8 @@ def wheel_speeds(session):
 def test_session_counters_are_consecutive(session):
     """Every sender's counter steps by one. The ECU's never restart; a host-side sender
     that was silent for a while may start a new sequence at 0. The host does this when
-    its drive is configured again after the e-stop, and the ECU counts the jump as a
-    sequence error (its rx_seq_errors in ECU_STATUS)."""
+    its drive is configured again after the e-stop; the ECU takes it as a new host
+    session (silent longer than the heartbeat timeout), not as sequence errors."""
     last = {}
     for t, name, v in session:
         if name in last:
@@ -197,6 +198,49 @@ def test_session_counters_are_consecutive(session):
             )
             assert step == 1 or restart, (name, round(t - session[0][0], 3), c_prev, v["Counter"])
         last[name] = (t, v["Counter"])
+
+
+def test_session_ecu_counts_no_errors(session):
+    # Clean bus, and the host's counter restart after the e-stop is a new session: no
+    # sequence error (the recording before that fix, at d439435, showed 3 here).
+    status = frames_of(session, "ECU_STATUS")
+    assert all(v["RxSeqErrors"] == 0 and v["RxCrcErrors"] == 0 for _, v in status)
+
+
+def test_session_every_enable_is_accepted_at_once(session):
+    """One MODE_REQ ENABLE per READY -> ENABLED: none is rejected and repeated."""
+    t_prev = session[0][0]
+    for t, old, new in transitions(session):
+        if (old, new) == (READY, ENABLED):
+            enables = [
+                tf
+                for tf, v in frames_of(session, "MODE_REQ")
+                if t_prev <= tf < t and v["Request"] == ENABLE
+            ]
+            assert len(enables) == 1, enables
+        t_prev = t
+
+
+def intervals(times, max_gap_s=0.2):
+    """Intervals between consecutive frames, without the gaps between sessions."""
+    return [b - a for a, b in itertools.pairwise(times) if b - a < max_gap_s]
+
+
+def test_session_periodic_host_frames_keep_their_period(session):
+    """HB_HOST (ros2_control's 10 ms write() cycle) and the ESTOP_CMD repeat (the e-stop
+    node's 10 ms timer) every 50 ms, not every 50 or 60 (TxSchedule). The few other
+    intervals sit next to an activation, whose lifecycle callback sends the heartbeat
+    outside the write() cycle, or follow the first e-stop frame, sent between two ticks;
+    the grid stays, so none is off by more than one tick."""
+    hb = [t for t, _ in frames_of(session, "HB_HOST")]
+    repeats = [t for t, v in frames_of(session, "ESTOP_CMD") if v["EstopActive"]]
+    for name, times in (("HB_HOST", hb), ("ESTOP_CMD", repeats)):
+        dts = intervals(times)
+        assert len(dts) > 20, name
+        assert all(abs(dt - 0.050) <= TICK_S for dt in dts), (name, min(dts), max(dts))
+        on_time = [dt for dt in dts if abs(dt - 0.050) <= 0.001]
+        assert len(on_time) >= 0.95 * len(dts), (name, len(on_time), len(dts))
+        assert sum(dts) / len(dts) == pytest.approx(0.050, abs=0.001), name
 
 
 def test_session_state_sequence(session):

@@ -1,5 +1,5 @@
 {
-  "command": "python3 -m amr_bench.can_fixture --work results/raw/can_fixture/final --out ros2_ws/src/amr_can_protocol/test/fixtures/ecu_session.log",
+  "command": "python3 -m amr_bench.can_fixture --work results/raw/can_fixture/after_fix --out ros2_ws/src/amr_can_protocol/test/fixtures/ecu_session.log",
   "configs": {
     "ros2_ws/src/amr_bringup/config/can_hardware.yaml": "ee6af29129b991af225827b55056ea1dc451050dcb07891f882bf142343d94c1",
     "ros2_ws/src/amr_bringup/config/controllers.yaml": "96ae938e0629910808ae0d520799632a35d41c7af546494b837616a9a287da8c",
@@ -14,67 +14,67 @@
     "events": [
       [
         "ecu READY",
-        1798638984.21708
+        1798641412.212088
       ],
       [
         "ecu ENABLED",
-        1798638985.2174
+        1798641414.222305
       ],
       [
         "drive",
-        1798638985.725915
+        1798641414.730169
       ],
       [
         "estop engaged",
-        1798638987.728747
+        1798641416.733457
       ],
       [
         "ecu ESTOP",
-        1798638987.737349
+        1798641416.742307
       ],
       [
         "command stopped",
-        1798638988.044156
+        1798641417.049062
       ],
       [
         "estop disengaged, release requested",
-        1798638990.103334
+        1798641419.118225
       ],
       [
         "ecu READY",
-        1798638990.22733
+        1798641419.222144
       ],
       [
         "enable again",
-        1798638990.735455
+        1798641419.730137
       ],
       [
         "ecu ENABLED",
-        1798638992.237638
+        1798641421.222517
       ],
       [
         "disable",
-        1798638992.745614
+        1798641421.730524
       ],
       [
         "ecu READY",
-        1798638993.247631
+        1798641422.232488
       ],
       [
         "stop the stack",
-        1798638993.755547
+        1798641422.740568
       ]
     ],
-    "frames": 2060,
+    "frames": 2220,
     "rc_estop_node": 0,
     "rc_launch": 0,
     "re_enable_rc": 0,
     "re_enabled": true,
     "release_accepted_by_node": true,
-    "span_s": 10.48
+    "span_s": 11.472
   },
   "git": {
-    "commit": "d4394351d2f3a9f7e51f4ab4ed232fdebc7a97f0",
+    "commit": "18461824a7e0b23f03572808d3f910390337ceba",
     "dirty": false
   },
   "host": {
@@ -94,5 +94,5 @@
     "ros_domain_id": "42"
   },
   "seed": null,
-  "timestamp_utc": "2026-12-30T13:56:34+00:00"
+  "timestamp_utc": "2026-12-30T14:37:03+00:00"
 }

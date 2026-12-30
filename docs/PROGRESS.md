@@ -41,21 +41,14 @@ Resume here in a new session. Newest entry first.
 
 1. User review of the README (headline numbers, limitations, Jazzy notes) and a license
    (none in the repo yet: the user's choice).
-2. Two protocol findings from the recorded session (fixtures/README.md), not fixed yet,
-   the user decides: (a) a re-configured host drive starts its E2E counters at 0, the ECU
-   counts the jump as sequence errors (0 → 3) and rejects the first ENABLE (the retry
-   gets through 53 ms later). Fix either on the host (keep the counters across
-   configure) or in the ECU (a receiver silent longer than its timeout takes the next
-   counter as a new reference). (b) HB_HOST is sent every 50 or 60 ms, not 50: "due"
-   is checked on the 10 ms write() cycle; schedule it as last + period instead.
-3. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run:
+2. M5: false trips per hour on vcan with the fault injector (loss 1 % / 5 %), long run:
    announce it first. M4 showed that a non-RT ECU sim can stall 104 ms under stress-ng and
    trip the 100 ms link timeout. Run with the ECU sim at FIFO and report the SCHED_OTHER
    case separately. Then fill in the README's "Not measured yet".
-4. Optional, only after asking the user: O1–O3 from the brief; CycloneDDS
+3. Optional, only after asking the user: O1–O3 from the brief; CycloneDDS
    (`sudo apt install ros-humble-rmw-cyclonedds-cpp`) to compare the start-up failures and
    the stall (PLAN D4).
-5. Long runs (M5 false trips): the laptop firmware caps the package at ~10 W under
+4. Long runs (M5 false trips): the laptop firmware caps the package at ~10 W under
    sustained load, and every core then runs at 400 MHz for tens of seconds
    (results/m6_nav.md notes). Whether the vendor power mode avoids it is the user's
    decision, since it is a host setting. The cap is now recorded: per run by clock_probe,
@@ -79,8 +72,16 @@ results/raw/m6_step/{gz,can,can5} --out results/m6_step --repo .`.
   metadata and a timeline (fixtures/README.md). test_dbc.py checks counters, the state
   sequence and the cause of each transition, the ECU_FAULT event, the command echo, speed
   tracking and the stop; a corrupted copy (one frame or the release dropped) fails.
-- Two findings from that log: the counter restart after re-configure, and the
-  50/60 ms host heartbeat. Next steps, item 2.
+- Two findings from that log, fixed at the user's request in 1846182: (a) a host drive
+  configured again starts its counters at 0, and the ECU counted 3 sequence errors and
+  rejected the first ENABLE. The ECU now starts a new host session when the host was
+  silent longer than the heartbeat timeout (`host_session_restarts`). (b) HB_HOST and
+  the ESTOP_CMD repeat went out every 50 or 60 ms from their 10 ms loops; now they use
+  `TxSchedule` (fixed grid, up to a tenth of a period early). Unit tests for both.
+  `make test-vcan` and tidy are clean.
+- Fixture recorded again at 1846182 (2220 frames, 11.5 s): 0 sequence errors, one
+  ENABLE per enable, 130 of 134 heartbeat intervals at 50 ± 1 ms. Three new fixture
+  tests (no ECU errors, ENABLE accepted at once, periods) fail on the first recording.
 
 ### 2026-12-30 — session 3, night (user away until ~10:00)
 - The machine rebooted at ~03:06 (kernel 6.8.0-149 → 163) and the can measurement at

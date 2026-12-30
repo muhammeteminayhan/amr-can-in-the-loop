@@ -77,8 +77,20 @@ Her milestone sonunda: verilen tasarım kararları, alternatifleri, neden bunu s
   configure edilince host sayaçları 0'dan başlıyor. ECU eski referansı tuttuğu için bunu
   sıra hatası sayıyor (0 → 3) ve ilk ENABLE'ı reddediyor; tekrar deneme 53 ms sonra
   geçiyor. (2) HB_HOST 50 ms değil, 50 veya 60 ms'de bir gidiyor: "50 ms geçti mi"
-  kontrolü 10 ms'lik write() döngüsünde yapılıyor ve `last = now` ile kayıyor. Henüz
-  düzeltilmedi; karar kullanıcıda.
+  kontrolü 10 ms'lik write() döngüsünde yapılıyor ve `last = now` ile kayıyor.
+- **Düzeltmeler (1846182).** (1) Hangi taraf? Host'un sayaçları korumasını sağlamak da
+  mümkündü, ama bu yalnızca yeniden configure'ı çözerdi; host süreci yeniden başlarsa
+  sorun yine çıkardı. Alıcı tarafı daha sağlam: host heartbeat zaman aşımından (250 ms)
+  uzun süre geçerli bir şey göndermediyse ECU, HB_HOST, WHEEL_CMD ve MODE_REQ'in
+  referansını sıfırlıyor. Güvenlik gerekçesi: bu sessizlikten sonra ECU zaten ENABLED
+  değil (komut zaman aşımı), ENABLE için de 250 ms içinde kabul edilmiş bir heartbeat
+  gerekiyor. Yani tek bir eski ya da tekrar oynatılmış çerçeve tekerleği döndüremez.
+  ESTOP_CMD ayrı bir düğümden geliyor, kendi referansını koruyor. (2) `TxSchedule`:
+  zamanlar sabit bir ızgarada (önceki zaman + periyot), en fazla periyodun onda biri
+  kadar erken gönderim serbest. Aralık 50 ms ± döngü jitter'ı, ortalama tam 50 ms.
+  Aynı hata e-stop tekrarında da vardı, ikisi de aynı sınıfı kullanıyor.
+- Yeniden kayıt: 0 sıra hatası, tek ENABLE yetiyor, 134 heartbeat aralığının 130'u
+  50 ± 1 ms. Yeni üç fixture testi eski kayıtta kırılıyor, yenisinde geçiyor.
 
 **Sorular**
 4. *Fixture neden bir birim testinden daha değerli?* — Birim testi iki tarafı tek tek
