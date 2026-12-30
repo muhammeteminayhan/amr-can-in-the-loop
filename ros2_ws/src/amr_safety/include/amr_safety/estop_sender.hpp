@@ -14,6 +14,7 @@
 #include "amr_can_protocol/e2e.hpp"
 #include "amr_can_protocol/frame.hpp"
 #include "amr_can_protocol/messages.hpp"
+#include "amr_can_protocol/tx_schedule.hpp"
 
 namespace amr::safety {
 
@@ -43,7 +44,7 @@ public:
   uint64_t send_failures() const { return send_failures_; }
 
 private:
-  bool send(bool active, bool reset, uint64_t now_ns);
+  bool send(bool active, bool reset);
 
   EstopSenderConfig cfg_;
   can::CanBus& bus_;
@@ -52,7 +53,7 @@ private:
   can::E2EReceiver rx_hb_;
   can::E2EReceiver rx_fault_;
   bool active_{false};
-  uint64_t last_sent_ns_{0};
+  can::TxSchedule repeat_;
   can::EcuState ecu_state_{can::EcuState::kBoot};
   uint64_t ecu_seen_ns_{0};
   bool ecu_seen_{false};

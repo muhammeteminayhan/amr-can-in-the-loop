@@ -154,3 +154,68 @@ TEST(EcuIo, StatusAndHeartbeatPeriods) {
   EXPECT_EQ(rig.last_status.state, EcuState::kReady);
   EXPECT_TRUE(rig.last_status.flags & amr::can::status_flags::kHostHbOk);
 }
+
+namespace {
+
+// Every host counter jumps by 9 (more than max_counter_delta = 7), as when the host
+// opens a new socket and starts its counters anywhere.
+void jump_host_counters(Rig& rig) {
+  for (int i = 0; i < 8; ++i) {
+    rig.hb_c.next();
+    rig.cmd_c.next();
+    rig.mode_c.next();
+  }
+}
+
+}  // namespace
+
+// The recorded session (amr_can_protocol/test/fixtures): after the e-stop the host's
+// drive is configured again and its counters restart. After a silence longer than the
+// heartbeat timeout that is a new host session: no sequence errors, and the first
+// ENABLE is accepted.
+TEST(EcuIo, HostCountersRestartAfterASilenceStartANewSession) {
+  Rig rig;
+  rig.enable();
+  rig.run_ms(100);
+  rig.send_mode(amr::can::ModeRequest::kDisable);
+  rig.run_ms(5);
+  ASSERT_EQ(rig.ecu.state(), EcuState::kReady);
+  rig.hb_on = false;
+  rig.stream_cmd = false;
+  rig.run_ms(1000);
+
+  jump_host_counters(rig);
+  rig.hb_on = true;
+  rig.run_ms(60);
+  rig.send_mode(amr::can::ModeRequest::kEnable);
+  rig.stream_cmd = true;
+  rig.run_ms(2);
+  EXPECT_EQ(rig.ecu.state(), EcuState::kEnabled) << "first ENABLE accepted";
+  EXPECT_EQ(rig.ecu.stats().rx_seq_errors, 0u);
+  EXPECT_EQ(rig.ecu.stats().host_session_restarts, 1u);
+}
+
+// Within a session a jump is still a sequence error.
+TEST(EcuIo, HostCounterJumpWithoutASilenceIsASequenceError) {
+  Rig rig;
+  rig.hb_on = true;
+  rig.run_ms(300);
+  jump_host_counters(rig);
+  rig.run_ms(60);
+  EXPECT_EQ(rig.ecu.stats().rx_seq_errors, 1u);
+  EXPECT_EQ(rig.ecu.stats().host_session_restarts, 0u);
+  EXPECT_EQ(rig.ecu.state(), EcuState::kReady);
+}
+
+// The restart cannot enable the drive from one stale frame: ENABLE needs a heartbeat.
+TEST(EcuIo, AfterASilenceALoneEnableDoesNotEnable) {
+  Rig rig;
+  rig.hb_on = true;
+  rig.run_ms(300);
+  rig.hb_on = false;
+  rig.run_ms(1000);
+  jump_host_counters(rig);
+  rig.send_mode(amr::can::ModeRequest::kEnable);
+  rig.run_ms(5);
+  EXPECT_EQ(rig.ecu.state(), EcuState::kReady);
+}

@@ -80,12 +80,35 @@ With a 4-bit counter, a window of 7 splits "newer" from "older" exactly in half.
 longer than 7 frames looks like an old frame, is rejected once, and re-synchronises.
 At 100 Hz a gap of 7 frames is 70 ms, still inside the 100 ms command timeout.
 
+**New host session.** A sender that restarts (a host process restart, or the host's drive
+going to error and being configured again with a new socket) starts its counters
+anywhere. If nothing valid came from the host for longer than the host heartbeat
+timeout (250 ms), the ECU resets its references for `HB_HOST`, `WHEEL_CMD` and
+`MODE_REQ`, so the new sender's first frames are `INITIAL`, not sequence errors.
+Without this, the recorded session (amr_can_protocol/test/fixtures) showed 3 sequence
+errors after the e-stop and a rejected first ENABLE. It is safe: after that silence the
+ECU is not ENABLED (command timeout), and ENABLE needs a heartbeat accepted within the
+timeout, so one stale or replayed frame accepted this way cannot move the wheels.
+`ESTOP_CMD` comes from a separate node and keeps its own reference; an active e-stop is
+honoured even when out of sequence.
+
 ### Error-rate fault
 
 Rejected frames feed a leaky bucket: +8 per error and −1 per accepted frame, with
 FAULT at 256. This follows the CAN controller's own error confinement (TEC +8/−1).
 Sporadic errors never trip it. A sustained error ratio above 1/9 does. If *every*
 command is corrupted, the 100 ms command timeout fires first.
+
+### Periodic frames from a coarser loop
+
+The host sends `HB_HOST` from the ros2_control `write()` cycle (10 ms at 100 Hz), and the
+e-stop node repeats `ESTOP_CMD` from a 10 ms timer. Neither sends on "period elapsed
+since the last send": with a little jitter that rounds half the intervals up to the next
+tick, so in the recorded session the 50 ms frames went out every 50 or 60 ms.
+`TxSchedule` (`amr_can_protocol/tx_schedule.hpp`) keeps the due times on a fixed grid
+and sends up to a tenth of a period early. From a 10 ms loop each interval is then
+50 ms ± the loop's jitter. From a faster loop an interval may move by one tick, and the
+mean stays exactly 50 ms.
 
 ## Timeouts and states
 

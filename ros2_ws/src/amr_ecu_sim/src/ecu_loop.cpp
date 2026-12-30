@@ -154,12 +154,13 @@ int run_ecu_loop(ecu::Ecu& ecu, SimDrive& drive, Plant& plant, LoopClock& time,
   const auto& s = ecu.stats();
   std::fprintf(stderr,
                "%s: steps=%llu overruns=%llu max_late_us=%.1f rx=%u crc_err=%u seq_err=%u "
-               "repeated=%u unknown=%u rx_budget_hits=%u tx_fail=%u cmd=%u state=%s fault=%s\n",
+               "repeated=%u unknown=%u rx_budget_hits=%u tx_fail=%u cmd=%u host_restarts=%u "
+               "state=%s fault=%s\n",
                opt.name, static_cast<unsigned long long>(steps),
                static_cast<unsigned long long>(overruns), static_cast<double>(max_late_ns) * 1e-3,
                s.rx_frames, s.rx_crc_errors, s.rx_seq_errors, s.rx_repeated, s.rx_unknown,
-               s.rx_budget_exhausted, s.tx_failures, s.cmd_accepted, can::to_string(ecu.state()),
-               can::to_string(ecu.fault()));
+               s.rx_budget_exhausted, s.tx_failures, s.cmd_accepted, s.host_session_restarts,
+               can::to_string(ecu.state()), can::to_string(ecu.fault()));
 
   if (!opt.trace.empty() && !write_trace(opt.trace, trace)) {
     std::fprintf(stderr, "%s: cannot write %s\n", opt.name, opt.trace.c_str());

@@ -49,6 +49,8 @@ if(BUILD_TESTING)
   target_link_libraries(test_e2e ${PROJECT_NAME})
   ament_add_gtest(test_messages test/test_messages.cpp)
   target_link_libraries(test_messages ${PROJECT_NAME})
+  ament_add_gtest(test_tx_schedule test/test_tx_schedule.cpp)
+  target_link_libraries(test_tx_schedule ${PROJECT_NAME})
   ament_add_pytest_test(test_dbc test/test_dbc.py
     ENV
       AMR_DBC=${CMAKE_CURRENT_SOURCE_DIR}/dbc/amr.dbc

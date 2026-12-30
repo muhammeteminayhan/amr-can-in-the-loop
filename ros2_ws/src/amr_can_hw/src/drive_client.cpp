@@ -11,7 +11,10 @@ DriveClient::DriveClient(const DriveClientConfig& config, can::CanBus& bus)
       rx_fb_(can::make_receiver<can::WheelFb>(config.max_counter_delta)),
       rx_status_(can::make_receiver<can::EcuStatus>(config.max_counter_delta)),
       rx_hb_(can::make_receiver<can::HbEcu>(config.max_counter_delta)),
-      rx_fault_(can::make_receiver<can::EcuFault>(config.max_counter_delta)) {}
+      rx_fault_(can::make_receiver<can::EcuFault>(config.max_counter_delta)),
+      // Fixed grid, up to a tenth of a period early: from the 10 ms write() cycle the
+      // heartbeat goes out every 50 ms, not every 50 or 60 (TxSchedule).
+      hb_tx_(config.hb_period_ns, config.hb_period_ns / 10u) {}
 
 void DriveClient::reset(uint64_t now_ns) {
   rx_fb_.reset();
@@ -24,7 +27,7 @@ void DriveClient::reset(uint64_t now_ns) {
   link_seen_ = false;
   last_valid_rx_ns_ = now_ns;
   last_fb_ns_ = now_ns;
-  hb_tx_started_ = false;
+  hb_tx_.reset();
   acc_ticks_[0] = acc_ticks_[1] = 0;
   ring_count_ = 0;
   echo_seen_ = false;
@@ -157,11 +160,9 @@ bool DriveClient::send_command(float left_rad_s, float right_rad_s, uint64_t now
 }
 
 bool DriveClient::send_heartbeat_if_due(can::HostState state, uint64_t now_ns) {
-  if (hb_tx_started_ && now_ns - last_hb_tx_ns_ < cfg_.hb_period_ns) {
+  if (!hb_tx_.due(now_ns)) {
     return true;
   }
-  hb_tx_started_ = true;
-  last_hb_tx_ns_ = now_ns;
   if (!bus_.send(can::encode(can::HbHost{state}, tx_hb_.next()))) {
     ++stats_.tx_failures;
     return false;

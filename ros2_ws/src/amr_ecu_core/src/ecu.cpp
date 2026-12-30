@@ -104,8 +104,32 @@ bool Ecu::e2e(can::E2EReceiver& rx, const can::Frame& f) {
   return false;
 }
 
+// A host that sent nothing valid for longer than the heartbeat timeout has lost the
+// link: it restarted, or its drive went to error and was configured again with a new
+// socket. Its counters then start anywhere (the recorded session showed 0 after a
+// re-configure), which the receivers would count as sequence errors, rejecting the
+// first ENABLE. So its next frames start new references instead. Safe: after that
+// silence the ECU is not ENABLED (command timeout), and ENABLE needs a heartbeat
+// accepted within hb_timeout, so one stale or replayed frame accepted this way cannot
+// move the wheels. ESTOP_CMD comes from another node and keeps its own reference.
+void Ecu::restart_host_session_if_silent(uint64_t now) {
+  if (host_seen_ && now - last_host_rx_us_ > cfg_.hb_timeout_us) {
+    rx_hb_.reset();
+    rx_cmd_.reset();
+    rx_mode_.reset();
+    host_seen_ = false;
+    ++stats_.host_session_restarts;
+  }
+}
+
 void Ecu::handle(const can::Frame& f, uint64_t now) {
   ++stats_.rx_frames;
+  const bool from_host = f.id == can::MsgInfo<can::WheelCmd>::kId ||
+                         f.id == can::MsgInfo<can::HbHost>::kId ||
+                         f.id == can::MsgInfo<can::ModeReq>::kId;
+  if (from_host) {
+    restart_host_session_if_silent(now);
+  }
   if (f.id == can::MsgInfo<can::WheelCmd>::kId) {
     can::WheelCmd m;
     if (e2e(rx_cmd_, f) && can::decode(f, m)) {
@@ -118,12 +142,16 @@ void Ecu::handle(const can::Frame& f, uint64_t now) {
       last_cmd_counter_ = can::e2e_counter(f);
       new_cmd_ = true;
       ++stats_.cmd_accepted;
+      last_host_rx_us_ = now;
+      host_seen_ = true;
     }
   } else if (f.id == can::MsgInfo<can::HbHost>::kId) {
     can::HbHost m;
     if (e2e(rx_hb_, f) && can::decode(f, m)) {
       last_hb_us_ = now;
       hb_seen_ = true;
+      last_host_rx_us_ = now;
+      host_seen_ = true;
     }
   } else if (f.id == can::MsgInfo<can::EstopCmd>::kId) {
     // Fail-safe acceptance: an e-stop request with a valid CRC is honoured even when its
@@ -148,6 +176,8 @@ void Ecu::handle(const can::Frame& f, uint64_t now) {
     can::ModeReq m;
     if (e2e(rx_mode_, f) && can::decode(f, m)) {
       pending_mode_ = m.request;
+      last_host_rx_us_ = now;
+      host_seen_ = true;
     }
   } else {
     ++stats_.rx_unknown;

@@ -9,6 +9,7 @@
 #include "amr_can_protocol/e2e.hpp"
 #include "amr_can_protocol/frame.hpp"
 #include "amr_can_protocol/messages.hpp"
+#include "amr_can_protocol/tx_schedule.hpp"
 
 namespace amr::can_hw {
 
@@ -115,8 +116,7 @@ private:
   bool link_seen_{false};
   uint64_t last_valid_rx_ns_{0};
   uint64_t last_fb_ns_{0};
-  uint64_t last_hb_tx_ns_{0};
-  bool hb_tx_started_{false};
+  can::TxSchedule hb_tx_;
   uint16_t last_ticks_[2]{0, 0};
   int64_t acc_ticks_[2]{0, 0};
   uint8_t last_echo_{0};

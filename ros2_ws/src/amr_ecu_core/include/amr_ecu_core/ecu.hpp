@@ -33,6 +33,7 @@ struct EcuStats {
   uint32_t tx_failures{0};
   uint32_t cmd_accepted{0};
   uint32_t estop_out_of_sequence{0};  // honoured although the E2E sequence check failed
+  uint32_t host_session_restarts{0};  // host silent > hb_timeout: its counters start anew
   uint32_t transitions{0};
 };
 
@@ -58,6 +59,7 @@ public:
 private:
   void process_rx(uint64_t now);
   void handle(const can::Frame& f, uint64_t now);
+  void restart_host_session_if_silent(uint64_t now);
   bool e2e(can::E2EReceiver& rx, const can::Frame& f);
   void update_state(uint64_t now);
   void control(uint64_t now, float dt);
@@ -88,6 +90,8 @@ private:
   uint64_t last_hb_us_{0};
   bool hb_seen_{false};
   bool hb_ok_{false};
+  uint64_t last_host_rx_us_{0};  // last accepted HB_HOST, WHEEL_CMD or MODE_REQ
+  bool host_seen_{false};
   can::ModeRequest pending_mode_{can::ModeRequest::kNone};
   bool estop_request_{false};
   bool estop_release_request_{false};

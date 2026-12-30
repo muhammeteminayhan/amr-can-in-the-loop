@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstdint>
+#include <vector>
 
 #include "amr_can_hw/drive_client.hpp"
 #include "amr_ecu_sim/sim_ecu.hpp"
@@ -123,4 +125,29 @@ TEST(DriveClient, CorruptedFeedbackRejected) {
   EXPECT_FALSE(c.feedback_seen());
   EXPECT_FALSE(c.link_ok(p.ecu.clock.ns));
   EXPECT_GT(c.stats().e2e_errors, 10u);
+}
+
+// The recorded session showed HB_HOST every 50 or 60 ms from the 10 ms write() cycle.
+// On TxSchedule's grid it is 50 ms +- the cycle's jitter.
+TEST(DriveClient, HeartbeatEveryFiftyMillisecondsFromAJitteryTenMillisecondCycle) {
+  amr::can::MemoryBus bus;
+  auto& host = bus.add_endpoint();
+  auto& probe = bus.add_endpoint();
+  DriveClient client(DriveClientConfig{}, host);
+  client.reset(0);
+  std::vector<uint64_t> sent;
+  for (uint64_t k = 0; k < 1000; ++k) {  // 10 s; odd cycles 0.3 ms late
+    const uint64_t now = 1'000'000'000ull + k * 10'000'000ull + (k % 2u ? 300'000u : 0u);
+    client.send_heartbeat_if_due(HostState::kActive, now);
+    amr::can::Frame f;
+    while (probe.receive(f)) {
+      if (f.id == amr::can::MsgInfo<amr::can::HbHost>::kId) {
+        sent.push_back(now);
+      }
+    }
+  }
+  ASSERT_EQ(sent.size(), 200u);
+  for (std::size_t i = 1; i < sent.size(); ++i) {
+    EXPECT_NEAR(static_cast<double>(sent[i] - sent[i - 1]), 50e6, 0.5e6) << i;
+  }
 }
